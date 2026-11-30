@@ -157,11 +157,27 @@ to ownership, entry points, or the rules described here.
   index documents remain separate from entries. Blog, Notes, and People require one
   index provider per active collection, supplying `title` and `metaDescription`
   through a marker. Pages has no collection index and cannot replace the homepage.
-- For link/image changes, start at `prepareMarkdownDocument`, `transformNode`,
+- For link/media changes, start at `prepareMarkdownDocument`, `transformNode`,
   `transformWikiMatch`, and `resolveReference`. Reference lookup tries the source
   folder, vault root, then unique filename. Existing unavailable note links become
-  labels; missing or ambiguous references fail. Local raster images and `.m4a`
-  wiki embeds are copied under content-hashed names; audio uses native controls.
+  labels; missing or ambiguous references fail. Local raster images and
+  `.m4a`, `.mp4`, and `.webm` embeds are copied under content-hashed names.
+  Audio and video use native controls. `![](https://youtu.be/VIDEO_ID)` and copied
+  YouTube iframes produce a website-generated YouTube player. Ordinary links remain
+  links, and other authored iframe sources are unsupported.
+  [media-layout.mjs](scripts/media-layout.mjs) parses Adjustable Media's paired
+  `vml` comments. Legacy and v2 layouts group embeds by source line. V3 media
+  layouts can specify item counts. Rows can mix supported images and videos, with
+  saved widths, heights, alignment, column weights, and Markdown captions.
+  A single local video scales proportionally to its saved width. Multi-item rows
+  display side by side above 640px and stack in order on narrower screens.
+  Optional website-owned `width-mobile` and `height-mobile` row properties
+  override sizing at 640px and below. Width is a fraction from 0.1 to 1 and
+  height is in pixels, using the same 80–900px bounds as row height.
+  Layout captions use the same typography and spacing as standalone image
+  captions, are centered by default, and honor explicit alignment and scale.
+  Malformed media layouts fail preparation. Text wrapping, PDFs, diagrams, and
+  other web players are unsupported.
   [block-anchors.mjs](scripts/block-anchors.mjs) indexes declarations and inserts
   native HTML anchors into selected entries and rendered Blog/Notes indexes before
   links are rewritten. Paragraph, heading, and list-item suffixes and standalone
@@ -535,6 +551,7 @@ to ownership, entry points, or the rules described here.
 - [package.json](package.json) delegates `dev`, `dev:writing`, and `build` to
   [site.mjs](scripts/site.mjs). It owns environment loading, initial vault import,
   the vault watcher, serialized reimports, development lock, and Astro shutdown.
+  The watcher refreshes after Markdown or supported media attachments change.
   The loader's separate watcher observes generated Markdown, not the source vault.
 - `build` imports published content, runs Astro check, then builds `dist/` only if
   checking succeeds. `preview` serves existing output without importing or rebuilding.

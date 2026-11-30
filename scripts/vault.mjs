@@ -17,7 +17,7 @@
  * 2. Merge note metadata with defaults, select published notes (plus preview notes
  *    in writing mode), and reject duplicate identities or conflicting public URLs.
  * 3. Rewrite entry, index, and directory-card Markdown and Obsidian links, read embedded local
- *    images/audio, and prepare all output in memory. Links to existing unavailable
+ *    media, and prepare all output in memory. Links to existing unavailable
  *    notes and markers become their labels; missing or ambiguous references fail.
  * 4. Synchronize generated documents, the sitemap manifest, and hashed public
  *    assets, removing stale output.
@@ -50,6 +50,13 @@ import { CollectionRegistry } from "../src/collections/registry.mjs";
 import { withDirectoryProperties } from "../src/collections/sidebar.mjs";
 import { libraryCategoryMarkerSchema } from "../src/collections/library/schema.mjs";
 import { readLibraryRecords, prepareLibraryRecord } from "./library.mjs";
+import {
+  isMediaLayoutComment,
+  localVideoPattern,
+  readMediaLayout,
+  readYoutubeIframe,
+  youtubeVideo,
+} from "./media-layout.mjs";
 
 const markdown = unified().use(remarkParse).use(remarkGfm).use(remarkStringify);
 const rasterImagePattern = /\.(png|jpe?g|gif|webp|avif|bmp)$/i;
@@ -130,7 +137,7 @@ export async function importVault({
   const output = new Map();
   const assets = new Map();
 
-  // Keep generated Markdown and image bytes in memory until every note converts.
+  // Keep generated Markdown and media bytes in memory until every note converts.
   // Asset filenames encode their contents, so repeated map keys share one output
   // file even when several notes embed the same image.
   for (const note of notes) {
@@ -1116,7 +1123,16 @@ async function prepareMarkdownDocument(note, vault, tree = markdown.parse(note.b
 async function transformChildren(children, file, definitions, vault, assets, source) {
   const transformed = [];
 
-  for (const node of children) {
+  for (let index = 0; index < children.length; index++) {
+    const node = children[index];
+    if (isMediaLayoutComment(node)) {
+      const layout = readMediaLayout(children, index, source, (body) => markdown.parse(body), file);
+      const value = await renderMediaLayout(layout, file, definitions, vault, assets);
+      transformed.push(...layout.anchors, { type: "html", value });
+      index = layout.end;
+      continue;
+    }
+
     const replacement = await transformNode(
       node,
       file,
@@ -1143,6 +1159,13 @@ async function transformNode(node, file, definitions, vault, assets, source) {
     return [];
   }
 
+  // An authored iframe contributes only a recognized YouTube source, title,
+  // and explicit dimensions. All other attributes remain outside the output.
+  if (node.type === "html") {
+    const video = readYoutubeIframe(node.value);
+    if (video) return [{ type: "html", value: youtubePlayer(video) }];
+  }
+
   validateStaticContent(node, file);
   node = expandReference(node, definitions, file);
 
@@ -1151,6 +1174,8 @@ async function transformNode(node, file, definitions, vault, assets, source) {
   }
 
   if (node.type === "image") {
+    const video = await prepareVideo(node.url, node.alt, file, vault, assets);
+    if (video) return [{ type: "html", value: playerMarkup(video) }];
     const image = await prepareImage(node.url, node.alt, file, vault, assets);
     return [image];
   }
@@ -1275,7 +1300,7 @@ async function transformWikiText(value, file, vault, assets, highlightParts) {
 }
 
 /**
- * Interpret one wiki match as a note link, raster-image embed, or local M4A audio. For a link,
+ * Interpret one wiki match as a note link or media embed. For a link,
  * [[folder/note|Label]] uses Label, otherwise the filename supplies the label.
  * For an embed, pipe-delimited options may provide a description, `center`, and
  * dimensions such as 320 or 320x200. Layout options become HTML attributes while
@@ -1291,6 +1316,9 @@ async function transformWikiMatch(match, file, vault, assets) {
 
   if (embedMarker) {
     const fileTarget = target.split("#")[0];
+    const video = await prepareVideo(target, alias, file, vault, assets);
+    if (video) return [{ type: "html", value: playerMarkup(video) }];
+
     if (/\.m4a$/i.test(fileTarget)) {
       const audioFile = resolveReference(fileTarget, file, vault, { image: true });
       const src = await collectLocalAsset(audioFile, vault, assets);
@@ -1301,7 +1329,7 @@ async function transformWikiMatch(match, file, vault, assets) {
       }];
     }
     if (!rasterImagePattern.test(fileTarget)) {
-      throw new Error(`${file}: note transclusions are unsupported; use a link`);
+      throw new Error(`${file}: unsupported wiki embed ${target}; use an image, MP4, WebM, M4A, YouTube video, or a note link`);
     }
 
     const dimensionOptions = aliases.filter((option) =>
@@ -1333,6 +1361,126 @@ async function transformWikiMatch(match, file, vault, assets) {
     vault,
     { wiki: true },
   );
+}
+
+async function prepareVideo(target, label, file, vault, assets) {
+  const youtube = youtubeVideo(target);
+  if (youtube) return { ...youtube, title: label || "YouTube video" };
+  if (/^(?:https?:)?\/\/(?:[^/]+\.)?(?:youtube(?:-nocookie)?\.com|youtu\.be)(?=[:/?#]|$)/i.test(target)) {
+    throw new Error(`${file}: invalid YouTube video URL ${target}`);
+  }
+
+  const localTarget = target.split("#")[0];
+  if (!localVideoPattern.test(localTarget)) return null;
+  if (/^[a-z][a-z0-9+.-]*:|^\/\//i.test(target)) {
+    throw new Error(`${file}: video attachments must be local MP4 or WebM files, or YouTube URLs`);
+  }
+  const attachment = resolveReference(localTarget, file, vault, { image: true });
+  const src = await collectLocalAsset(attachment, vault, assets);
+  return { src, title: label || path.posix.basename(attachment) };
+}
+
+function playerMarkup(video, height) {
+  if (video.hosted) return youtubePlayer(video, height);
+  const { src, title } = video;
+  return `<video class="content-video" controls playsinline preload="metadata" aria-label="${escapeHtml(title)}" src="${src}"><a href="${src}">Download video</a></video>`;
+}
+
+function youtubePlayer(video, layoutHeight) {
+  const ratio = video.width && video.height ? video.width / video.height : 16 / 9;
+  const width = !layoutHeight && video.width ? `--youtube-width:${video.width}px;` : "";
+  const height = layoutHeight ? `--youtube-height:${layoutHeight}px;` : "";
+  return `<iframe class="content-youtube" style="${width}${height}--youtube-ratio:${ratio}" src="${escapeHtml(video.src)}" title="${escapeHtml(video.title || "YouTube video")}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+}
+
+async function renderMediaLayout(layout, file, definitions, vault, assets) {
+  const width = layout.width === null ? "" : `--media-layout-width:${layout.width * 100}%;`;
+  const blocks = [`<div class="media-layout" style="${width}--media-layout-offset:${layout.offset}">`];
+
+  async function renderCaption(caption, line) {
+    if (!caption) return;
+    const { text, align, scale } = caption;
+    const tree = markdown.parse(text);
+    validateMediaCaption(tree, `${file}: body line ${line}`);
+    const captionDefinitions = new Map([...definitions, ...collectDefinitions(tree)]);
+    const children = await transformChildren(tree.children, file, captionDefinitions, vault, assets, text);
+    blocks.push(
+      `<figcaption style="--media-caption-align:${align};--media-caption-scale:${scale}">\n\n`,
+      markdown.stringify({ type: "root", children }),
+      "\n</figcaption>",
+    );
+  }
+
+  if (layout.caption) blocks.push('<figure class="media-layout-frame">');
+  for (const row of layout.rows) {
+    const single = row.items.length === 1;
+    const rowStyles = [
+      `--media-row-height:${row.height}px`,
+      `--media-row-offset:${row.offset}`,
+    ];
+    if (row.mobileWidth !== null) rowStyles.push(`--media-width-mobile:${row.mobileWidth * 100}%`);
+    if (row.mobileHeight !== null) rowStyles.push(`--media-height-mobile:${row.mobileHeight}px`);
+    blocks.push(`<div class="media-row ${single ? "media-row-single" : "media-row-multiple"}" style="${rowStyles.join(";")}">`);
+    for (const item of row.items) {
+      try {
+        const media = await prepareLayoutItem(item, file, vault, assets);
+        const width = row.width !== null ? `${row.width * 100}%` : media.width ? `${media.width}px` : null;
+        const styles = [
+          single && width ? `--media-item-width:${width}` : "",
+          item.weight ? `--media-weight:${item.weight}` : "",
+        ].filter(Boolean).join(";");
+        const intrinsic = !single && !item.weight && !media.hosted ? " data-media-intrinsic" : "";
+        blocks.push(`<figure class="media-item"${styles ? ` style="${styles}"` : ""}${intrinsic}>`, media.markup);
+        await renderCaption(item.caption, item.line);
+        blocks.push("</figure>");
+      } catch (error) {
+        if (error.message.startsWith(`${file}: body line `)) throw error;
+        throw new Error(`${file}: body line ${item.line}: ${error.message.replace(`${file}: `, "")}`, { cause: error });
+      }
+    }
+    blocks.push("</div>");
+  }
+  if (layout.caption) {
+    await renderCaption(layout.caption, layout.line);
+    blocks.push("</figure>");
+  }
+  blocks.push("</div>");
+  return blocks.join("");
+}
+
+function validateMediaCaption(node, location) {
+  if (["html", "image", "imageReference", "heading", "footnoteDefinition", "footnoteReference"].includes(node.type) ||
+    (node.type === "text" && node.value.includes("![["))) {
+    throw new Error(`${location}: Adjustable Media captions support Markdown text and links`);
+  }
+  node.children?.forEach((child) => validateMediaCaption(child, location));
+}
+
+async function prepareLayoutItem(item, file, vault, assets) {
+  if (item.type === "iframe") {
+    const video = readYoutubeIframe(item.value);
+    if (!video) throw new Error("only YouTube iframes are supported in Adjustable Media layouts");
+    return { markup: playerMarkup(video, item.height ?? video.height ?? 220), width: video.width, hosted: true };
+  }
+
+  let { url, alt } = item;
+  let width;
+  if (item.type === "wiki") {
+    const [target, ...options] = item.value.split("|").map((part) => part.trim());
+    url = target;
+    const dimensions = options.find((option) => /^\d+(?:x\d+)?$/.test(option));
+    const pixels = dimensions ? Number(dimensions.split("x")[0]) : 0;
+    width = Number.isFinite(pixels) && pixels > 0 ? pixels : null;
+    alt = options.filter((option) => option !== dimensions && option !== "center").join("|");
+  }
+
+  const video = await prepareVideo(url, alt, file, vault, assets);
+  if (video) {
+    return { markup: playerMarkup(video, item.height ?? 220), width, hosted: video.hosted };
+  }
+
+  const image = await prepareImage(url, alt, file, vault, assets);
+  return { markup: `<img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.alt)}">`, width };
 }
 
 /**
@@ -1435,7 +1583,7 @@ async function prepareImage(
   return { type: "image", url: src, alt: alt ?? "" };
 }
 
-// Collect immutable, content-addressed image/audio bytes; synchronization owns writes.
+// Collect immutable, content-addressed media bytes; synchronization owns writes.
 async function collectLocalAsset(file, vault, assets) {
   const bytes = await fs.readFile(path.join(vault.root, file));
   const hash = createHash("sha256").update(bytes).digest("hex");

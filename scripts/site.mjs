@@ -5,7 +5,7 @@
  *
  * dev imports published notes and starts a local Astro server. writing follows the
  * same lifecycle but also imports preview notes. Both modes hold a project-level
- * lock, watch the vault, and queue imports when Markdown or supported images change.
+ * lock, watch the vault, and queue imports when Markdown or supported media change.
  * Development flags --port, --host, --open, and --mode configure Astro's server;
  * --mode is Astro's environment mode, separate from this script's command.
  *
@@ -82,7 +82,7 @@ async function importAndReport(importOptions) {
   const previewLabel = importOptions.preview ? " (writing preview)" : "";
 
   console.log(
-    `Vault: ${result.entries} entries, ${result.libraryItems} library items, ${result.assets} images${previewLabel}.`,
+    `Vault: ${result.entries} entries, ${result.libraryItems} library items, ${result.assets} media assets${previewLabel}.`,
   );
 }
 
@@ -139,7 +139,7 @@ async function runDevelopment(importOptions, args) {
     // promise chain rejected and prevent later imports from running.
     watcher.on("all", (_event, file) => {
       if (stopRequested) return;
-      if (!/\.(md|png|jpe?g|gif|webp|avif|bmp)$/i.test(file)) return;
+      if (!/\.(md|png|jpe?g|gif|webp|avif|bmp|m4a|mp4|webm)$/i.test(file)) return;
 
       clearTimeout(refreshTimer);
       refreshTimer = setTimeout(() => {
