@@ -138,7 +138,7 @@ function pageLink(
   return { href: target.href, label: target.label, direction: linkDirection };
 }
 
-/** Link to adjacent notes in the folder's sidebar order. */
+/** Link to adjacent sidebar notes, placing older notes first in date-sorted folders. */
 export function getFolderPageLinks(
   tree: NavigationNode,
   currentUrl: string,
@@ -150,15 +150,17 @@ export function getFolderPageLinks(
 
   const index = notes.findIndex((note) => note.href === currentUrl);
   if (index !== -1) {
-    const dateSorted = tree.sortBy === "publishDate" || tree.sortBy === "-publishDate";
+    const newestFirst = tree.sortBy === "-publishDate";
+    const dateSorted = tree.sortBy === "publishDate" || newestFirst;
     const currentDate = dateSorted ? notes[index].publishDate : undefined;
-    let previous = notes[index - 1];
+    const sidebarStep = newestFirst ? -1 : 1;
+    let previous = notes[index - sidebarStep];
     if (index === 0 && tree.href && !dateSorted) {
       previous = tree;
     }
     return {
       previous: pageLink(previous, "Previous", currentDate),
-      next: pageLink(notes[index + 1], "Next", currentDate),
+      next: pageLink(notes[index + sidebarStep], "Next", currentDate),
     };
   }
 

@@ -444,12 +444,14 @@ to ownership, entry points, or the rules described here.
   undated notes stay last, date ties use ascending natural titles, and title ties
   use entry IDs. Subfolders remain first and alphabetically ordered. Ancestor rules
   apply even when a folder has no directly selected notes; feeds are unaffected.
-  Below directory articles in all three collections, page links follow the
-  sidebar order among direct notes in the same folder. The left link leads to
-  the note above and the right link to the note below. In date-sorted folders,
-  links between notes with different publication dates are labeled Older or
-  Newer according to the destination date. Links involving undated or same-date
-  notes use Previous or Next. A sole note in a date-sorted folder has neither.
+  Below directory articles in all three collections, page links connect adjacent
+  direct notes in the same folder. In title-sorted and oldest-first folders, the
+  left link leads to the note above in the sidebar and the right link to the
+  note below. Newest-first folders (`-publishDate`) reverse that placement.
+  In either date sort, links between notes with different publication dates show
+  Older on the left and Newer on the right. Links involving undated or same-date
+  notes use Previous on the left and Next on the right. A sole note in a
+  date-sorted folder has neither.
   Folder overviews link Next to their first direct note in sidebar order.
   In title-sorted folders, that first note links back to the overview with
   Previous when available. Links never wrap or cross into subfolders, and
