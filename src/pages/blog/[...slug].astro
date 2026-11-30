@@ -8,10 +8,11 @@
  * introduction directly without carrying return-navigation state.
  */
 import { getCollection, render, type CollectionEntry } from "astro:content";
-import { formatPublicationDate } from "../../utils/publication";
+import { comparePublicationEntries, formatPublicationDate } from "../../utils/publication";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import FolderNavigationLayout from "../../layouts/FolderNavigationLayout.astro";
 import NotePreview from "../../components/NotePreview.astro";
+import type { PageLinks } from "../../components/folderNavigation";
 import { blogCollectionDefinition } from "../../collections/blog/definition.mjs";
 import { collectionEntryUrl } from "../../collections/definition.mjs";
 import { getSeriesDefinition } from "../../data/series";
@@ -19,18 +20,46 @@ import { getReadingTime } from "../../utils/readingTime";
 
 interface Props {
   post: CollectionEntry<"blog">;
+  pageLinks?: PageLinks;
 }
 
 export async function getStaticPaths() {
   const posts = await getCollection("blog");
+  const feed = posts.filter((post) => post.data.displayInFeed).sort(comparePublicationEntries);
+  const route = blogCollectionDefinition.route;
+  const linksById = new Map<string, PageLinks>();
+
+  for (const [index, post] of feed.entries()) {
+    const newer = feed[index - 1];
+    const older = feed[index + 1];
+    const publishedAt = post.data.publishDate.getTime();
+    const links: PageLinks = {};
+
+    if (older) {
+      links.previous = {
+        href: collectionEntryUrl(route, older.id),
+        label: older.data.title,
+        direction: older.data.publishDate.getTime() === publishedAt ? "Previous" : "Older",
+      };
+    }
+    if (newer) {
+      links.next = {
+        href: collectionEntryUrl(route, newer.id),
+        label: newer.data.title,
+        direction: newer.data.publishDate.getTime() === publishedAt ? "Next" : "Newer",
+      };
+    }
+
+    linksById.set(post.id, links);
+  }
 
   return posts.map((post) => ({
     params: { slug: post.id },
-    props: { post },
+    props: { post, pageLinks: linksById.get(post.id) },
   }));
 }
 
-const { post } = Astro.props;
+const { post, pageLinks } = Astro.props;
 const date = formatPublicationDate(post.data.publishDate);
 const route = blogCollectionDefinition.route;
 const { Content, headings } = await render(post);
@@ -41,7 +70,12 @@ const series = post.data.series
 ---
 
 <BaseLayout title={post.data.title} description={post.data.description}>
-  <FolderNavigationLayout collection="blog" navigation={post.data.navigation} headings={headings}>
+  <FolderNavigationLayout
+    collection="blog"
+    navigation={post.data.navigation}
+    headings={headings}
+    pageLinks={pageLinks}
+  >
     <article class="article">
       <a class="back-link" href={route}>
         <svg aria-hidden="true" viewBox="0 0 24 24">

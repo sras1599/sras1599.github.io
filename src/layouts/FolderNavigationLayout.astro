@@ -5,22 +5,23 @@ import { getCollection } from "astro:content";
 import { CollectionRegistry } from "../collections/registry.mjs";
 import FolderNavigationNode from "../components/FolderNavigationNode.astro";
 import TableOfContents from "../components/TableOfContents.astro";
-import { buildFolderNavigation, getFolderPageLinks, type Navigation } from "../components/folderNavigation";
+import { buildFolderNavigation, getFolderPageLinks, type Navigation, type PageLinks } from "../components/folderNavigation";
 
 interface Props {
   collection: "blog" | "notes" | "people";
   navigation?: Navigation;
   headings: MarkdownHeading[];
   showToc?: boolean;
+  pageLinks?: PageLinks;
 }
-const { collection, navigation, headings, showToc = true } = Astro.props;
+const { collection, navigation, headings, showToc = true, pageLinks = {} } = Astro.props;
 const tocHeadings = navigation ? headings.filter((heading) => heading.depth <= 3) : headings;
 const route = CollectionRegistry.get(collection)!.route;
 const tree = navigation
   ? buildFolderNavigation(await getCollection(collection), navigation, route)
   : undefined;
 const currentUrl = Astro.url.pathname.replace(/\/$/, "");
-const { previous, next } = tree ? getFolderPageLinks(tree, currentUrl) : {};
+const { previous, next } = tree ? getFolderPageLinks(tree, currentUrl) : pageLinks;
 ---
 
 <main class="article-page">

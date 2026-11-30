@@ -453,8 +453,8 @@ to ownership, entry points, or the rules described here.
   Folder overviews link Next to their first direct note in sidebar order.
   In title-sorted folders, that first note links back to the overview with
   Previous when available. Links never wrap or cross into subfolders, and
-  empty folders and standalone entries have none. The shared layout groups the
-  article and these links in one column while preserving the article's preview markup.
+  empty folders have none. The shared layout groups the article and its bottom
+  links in one column while preserving the article's preview markup.
   The directory root is the explorer's sole heading and mobile disclosure; there
   is no additional Browse heading.
   Unrelated pages keep their existing layout; no site-wide explorer is created.
@@ -480,6 +480,9 @@ to ownership, entry points, or the rules described here.
 - [blog/index.astro](src/pages/blog/index.astro) requires the generated blog index,
   sorts entries newest first with ID tie-breaking, and filters `displayInFeed`.
   Hiding an entry from the feed does not unpublish its individual page.
+  Blog entry pages without directory navigation link to adjacent feed posts below
+  the article, with Older on the left and Newer on the right. Same-date neighbors
+  use Previous and Next. Feed-excluded entries have no feed navigation.
   [FeedCard.astro](src/components/FeedCard.astro) owns blog/notes card markup,
   optional dates for ordinary entries, the blue `./` directory prefix, and rendered directory marker
   bodies resolved through the `directoryCards` collection. Marker Markdown replaces

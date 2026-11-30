@@ -120,6 +120,8 @@ type FolderPageLink = {
   direction: "Previous" | "Next" | "Older" | "Newer";
 };
 
+export type PageLinks = { previous?: FolderPageLink; next?: FolderPageLink };
+
 function pageLink(
   target: NavigationNode | undefined,
   direction: "Previous" | "Next",
@@ -140,7 +142,7 @@ function pageLink(
 export function getFolderPageLinks(
   tree: NavigationNode,
   currentUrl: string,
-): { previous?: FolderPageLink; next?: FolderPageLink } {
+): PageLinks {
   const notes = tree.children.filter((child) => !child.folder);
   if (tree.href === currentUrl) {
     return { next: pageLink(notes[0], "Next") };
