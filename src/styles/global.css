@@ -778,11 +778,6 @@ h3 {
   visibility: visible;
 }
 
-/* A hidden tooltip box can still extend the page's scrollable width. */
-.article-body abbr[data-tooltip]:not(:hover, :focus)::after {
-  content: none;
-}
-
 :is(.article-body abbr[data-tooltip], .calendar-day[data-tooltip]):focus-visible {
   border-radius: 0.1rem;
   outline: 2px solid var(--ink);

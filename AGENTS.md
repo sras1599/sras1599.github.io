@@ -514,24 +514,21 @@ to ownership, entry points, or the rules described here.
 ### 5. Browser note previews
 
 - Start with [NotePreview.astro](src/components/NotePreview.astro), included by the
-  blog, notes, and people entry templates. It owns link highlighting, fetching
-  and caching target page HTML, and the modal bottom sheet.
+  blog, notes, and people entry templates. It owns link highlighting, hover/focus behavior,
+  fetching and caching target page HTML, panel positioning, keyboard dismissal,
+  and touch-triggered modal bottom sheets.
 - Eligible routes come from non-root collections in the registry; Pages neither
   opens previews nor acts as a preview target. External links, collection
   roots, same-page links, and links bearing `data-no-preview` use normal
   navigation. Preview content does not recursively open further previews.
-- Click, tap, or Enter on an eligible link opens a native modal bottom sheet
-  spanning the viewport width on every device. Its height fits the content up
-  to 75% of the dynamic viewport, leaving at least 24px above it. The sheet
-  pads its scrollable content
-  and has a visible icon-only close button without a colored background,
-  backdrop dismissal, page scroll locking, and focus restoration.
-  The toolbar reads “Preview · Open page”,
+- Touch taps on eligible links open a native modal bottom sheet with a visible
+  icon-only close button without a colored background, backdrop dismissal, page
+  scroll locking, and focus restoration. The toolbar reads “Preview · Open page”,
   with Open page linking to the original destination, including its fragment.
   Note titles remain plain text without a link or underline;
-  links inside previews navigate normally. Hover and keyboard focus highlight
-  eligible links. Modified clicks and explicit new-window links navigate
-  normally. Sheet headers stay visible while reading;
+  links inside previews navigate normally. Mouse hover and keyboard focus retain
+  floating previews and normal click/Enter navigation. Modified clicks and explicit
+  new-window links navigate normally. Sheet headers stay visible while reading;
   opening motion respects reduced motion. A downward touch drag beginning at the
   top of the preview moves the sheet and dismisses it after a sufficient pull;
   shorter drags snap back. Gestures starting farther down the content retain
