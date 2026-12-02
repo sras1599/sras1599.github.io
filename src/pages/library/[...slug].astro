@@ -26,7 +26,11 @@ if (category.directoryCard && !document) {
 const rendered = document?.body?.trim() ? await render(document) : undefined;
 const Description = rendered?.Content;
 const items = await getCollection("libraryItems", (item) => item.data.category === category.slug);
-items.sort((a, b) => a.data.title.localeCompare(b.data.title, "en", { numeric: true, sensitivity: "base" }) || a.id.localeCompare(b.id, "en"));
+items.sort((a, b) =>
+  (a.data.order ?? Infinity) - (b.data.order ?? Infinity)
+  || a.data.title.localeCompare(b.data.title, "en", { numeric: true, sensitivity: "base" })
+  || a.id.localeCompare(b.id, "en")
+);
 const cards = await Promise.all(items.map(async (item) => {
   const { Content } = await render(item);
   return { item, Content };
@@ -46,13 +50,17 @@ const cards = await Promise.all(items.map(async (item) => {
       </header>
       <LibraryContentGrid category={category.slug}>
         {cards.map(({ item, Content }) => (
-          <div class="library-item" data-title={item.data.title} data-creator={item.data.creator} data-year={item.data.year} data-has-notes={String(Boolean(item.body?.trim()))} data-has-rating={String(item.data.rating !== undefined)}>
+          <div class="library-item" data-title={item.data.title} data-creator={item.data.creator} data-genres={JSON.stringify(item.data.genres ?? [])} data-year={item.data.year} data-order={item.data.order} data-has-notes={String(Boolean(item.body?.trim()))} data-has-rating={String(item.data.rating !== undefined)}>
             <LibraryContentCard
+              id={`library-card-${encodeURIComponent(item.id)}`}
               title={item.data.title}
               creator={item.data.creator}
               year={item.data.year}
               link={item.data.link}
               rating={item.data.rating}
+              order={item.data.order}
+              genres={item.data.genres}
+              labels={item.data.labels}
             >
               <Content />
             </LibraryContentCard>

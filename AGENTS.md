@@ -103,7 +103,13 @@ to ownership, entry points, or the rules described here.
   collision checks, and vault links to category markers and selected collection
   files. `scripts/library.mjs` discovers H2 records, separates the first fenced YAML
   block from notes, and validates selected records before output synchronization.
-  It projects only title, category, creator, and optional year/rating/link.
+  It projects only title, category, creator, and optional year, rating, link,
+  genres, labels, and order. All categories accept optional YAML lists of
+  nonempty strings for `genres` and `labels`, such as
+  `genres: [Science fiction, Fantasy]` and `labels: [Currently reading]`.
+  An optional nonnegative integer `order` puts items ahead of unordered items
+  within their category, with lower values first. The current sort breaks ties
+  and orders items without a rank. Ordered items show a pin at the bottom right of the content above the Notes strip.
   Books require author; Film and TV require year and allow director; Music requires
   artist. Other category slugs use optional creator/year. Ratings require numeric
   YAML values from 0–5 in half steps; quoted ratings are rejected.
@@ -304,37 +310,27 @@ to ownership, entry points, or the rules described here.
   where practical. It is currently an empty shell. Keep demos development-only
   and remove completed experiments when they are no longer useful.
 - `src/components/LibraryContentCard.astro` renders imported media on category pages.
-  Cards use paper backgrounds with ink borders and no offset shadows, title/year rows, creator text,
-  five outlined SVG stars with explicit 16px dimensions and a dedicated left-half
-  path for half stars, without text gradients or SVG clipping, and an
-  accessible numeric rating label. Compact cards start notes immediately without
-  a label. Cards use an 8rem minimum height; only notes exceeding three rendered
-  lines enable expansion and a 12rem minimum height. Short notes remain fully
-  visible without a fade, expand button, or reserved three-line space.
-  `library-content-card` observes the natural notes height with ResizeObserver
-  to update overflow after resizing, filtering, or font/media loading, and aborts
-  listeners and disconnects on removal. Without JavaScript notes remain visible.
-  All cards keep rating/year beside the title and creator.
-  Expandable notes preview three lines with a downward fade.
-  Library notes opt into the shared blockquote rules in `global.css` through
-  `library-notes`, retaining Blog's orange border and paper background with compact
-  margin/padding supplied through CSS custom properties.
-  Clicking a collapsed expandable card expands it, preserving links,
-  other controls, and text selection. A bottom-centered line button toggles expansion using
-  a 500ms grid-row transition; hovering or focusing does not expand cards.
-  The line sits in a full-width button positioned absolutely in shared bottom
-  padding, making the entire bottom strip clickable without adding card height.
-  The line has no hover styling or keyboard-focus outline.
-  It rotates 180 degrees over 500ms on expansion and reverses on collapse;
-  reduced motion disables the rotation transition.
-  Reduced motion disables expansion transitions. There are no nested
-  disclosure boxes or media-type
-  badges inside cards. `src/components/LibraryContentGrid.astro` owns controls and
-  responsive grids for Library category
-  pages. Its six-option year/title/creator dropdown defaults to title A–Z without
+  Cards use paper backgrounds and square ink
+  borders, with a bold title, an italic creator-and-year byline, and up to five
+  filled or outlined SVG stars at the top right. Ratings retain an accessible
+  numeric label and a dedicated half-star path. The title column defaults to 70%
+  on rated cards, reserving space for stars. Genre badges are orange and ordered
+  longest first, with two visible initially and a `+N more` control for the rest.
+  Purple labels sit below genres and use the same ordering and overflow control.
+  A card with neither reserves the height of one genre row.
+  The Notes strip appears only for rendered notes and is the only control that
+  toggles them. Notes open in full beneath the strip and its divider. Badge
+  overflow and notes expand and collapse independently over 300 ms by default,
+  with matching caret timing and reduced-motion support. The card keeps disclosure
+  states through grid sorting and filtering and removes listeners on disconnect.
+  Notes and extra badges remain readable without JavaScript. Library notes retain
+  the shared blockquote styles and render Markdown links and media.
+  `src/components/LibraryContentGrid.astro` owns controls and responsive grids
+  for Library category pages. Its six-option year/title/creator dropdown defaults to title A–Z without
   option groups and with an inset chevron. Its accessible Sort by label is visually
   hidden; category pages place controls close beneath the header divider.
-  A search field filters titles and creators by case-insensitive substring,
+  A search field matches titles, creators, and individual genres by case-insensitive substring,
+  including genres behind the overflow control,
   combining with Has notes and Has ratings using AND and retaining the chosen sort
   order. Has ratings is omitted for Music. A zero rating counts as rated.
   Music's mobile sort and Has notes controls share a row above full-width search.
@@ -343,8 +339,8 @@ to ownership, entry points, or the rules described here.
   Creator labels are Author for Books,
   Director for Film and TV, Artist for Music, and Creator for other slugs. A Has
   notes toggle and Has ratings toggle use purple backgrounds and aria-pressed when active. Slotted
-  `.library-item` wrappers supply data-title, data-creator, data-year, and
-  data-has-notes and data-has-rating. Sorting retains card expansion state; ties use ascending natural
+  `.library-item` wrappers supply data-title, data-creator, data-genres, data-year, data-order,
+  data-has-notes, and data-has-rating. Sorting retains card expansion state; ties use ascending natural
   titles and missing metadata stays last in either direction. Filtering hides
   entries without notes. Empty grids show an empty state. The custom element
   aborts its control listeners on removal. Production grids use imported media.

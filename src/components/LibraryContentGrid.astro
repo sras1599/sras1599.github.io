@@ -30,9 +30,9 @@ const hasItems = Boolean(items?.replace(/<!--[\s\S]*?-->/g, "").trim());
     {category !== "music" && (
       <button class="filter-button ratings-filter" type="button" data-ratings-filter aria-pressed="false">Has ratings</button>
     )}
-    <input class="library-search" type="search" data-search aria-label={`Search by title or ${creatorLabel.toLowerCase()}`} placeholder={`Search title or ${creatorLabel.toLowerCase()}…`} />
+    <input class="library-search" type="search" data-search aria-label={`Search by title, ${creatorLabel.toLowerCase()}, or genre`} placeholder={`Search title, ${creatorLabel.toLowerCase()}, or genre…`} />
   </div>
-  <!-- Slotted .library-item wrappers supply data-title, data-creator, data-year,
+  <!-- Slotted .library-item wrappers supply data-title, data-creator, data-genres, data-year, data-order,
        data-has-notes, and data-has-rating. Moving wrappers preserves expansion. -->
   <div class="content-grid" set:html={items} />
   <p class="empty-state" data-empty hidden={hasItems} aria-live="polite">No items yet.</p>
@@ -49,6 +49,9 @@ const hasItems = Boolean(items?.replace(/<!--[\s\S]*?-->/g, "").trim());
       const ratingsFilter = this.querySelector<HTMLButtonElement>("[data-ratings-filter]");
       const grid = this.querySelector<HTMLElement>(".content-grid")!;
       const entries = [...grid.querySelectorAll<HTMLElement>(".library-item")];
+      const genresByEntry = new Map(entries.map((entry) => [
+        entry, JSON.parse(entry.dataset.genres ?? "[]") as string[],
+      ]));
       grid.replaceChildren(...entries);
       const empty = this.querySelector<HTMLElement>("[data-empty]")!;
       const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
@@ -66,6 +69,8 @@ const hasItems = Boolean(items?.replace(/<!--[\s\S]*?-->/g, "").trim());
         const ratingsOnly = ratingsFilter?.getAttribute("aria-pressed") === "true";
         const query = search.value.trim().toLocaleLowerCase("en");
         entries.sort((a, b) => {
+          const manualOrder = Number(a.dataset.order ?? Infinity) - Number(b.dataset.order ?? Infinity);
+          if (manualOrder) return manualOrder;
           const aValue = a.dataset[field] ?? "";
           const bValue = b.dataset[field] ?? "";
           // Missing metadata stays last in either direction.
@@ -80,7 +85,7 @@ const hasItems = Boolean(items?.replace(/<!--[\s\S]*?-->/g, "").trim());
         if (!mobile.matches) grid.append(...columns);
         let visibleIndex = 0;
         entries.forEach((entry) => {
-          const matchesSearch = [entry.dataset.title, entry.dataset.creator]
+          const matchesSearch = [entry.dataset.title, entry.dataset.creator, ...(genresByEntry.get(entry) ?? [])]
             .some((value) => (value ?? "").toLocaleLowerCase("en").includes(query));
           entry.hidden = !matchesSearch
             || (notesOnly && entry.dataset.hasNotes !== "true")

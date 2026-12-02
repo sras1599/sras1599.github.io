@@ -1,137 +1,169 @@
 ---
 interface Props {
+  id: string;
   title: string;
   creator?: string;
   year?: number;
   link?: string;
   rating?: number;
+  order?: number;
+  genres?: string[];
+  labels?: string[];
 }
 
-const { title, creator, year, link, rating } = Astro.props;
+const { id, title, creator, year, link, rating, order, genres = [], labels = [] } = Astro.props;
+const badgeGroups = [
+  { name: "genres", style: "genre", values: genres },
+  { name: "labels", style: "status", values: labels },
+].filter(({ values }) => values.length > 0).map(({ name, style, values }) => ({
+  name,
+  style,
+  panelId: `${id}-${name}`,
+  badges: [...values].sort((a, b) => b.length - a.length),
+}));
+const byline = [creator, year].filter((value) => value !== undefined).join(" · ");
+const notesId = `${id}-notes`;
 const notes = await Astro.slots.render("default");
 const hasNotes = Boolean(notes?.replace(/<!--[\s\S]*?-->/g, "").trim());
 const starPath =
   "M12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26Z";
-// The half-star follows the left outline and closes on the exact centerline.
 const halfStarPath = "M12 2V17.77L5.82 21.02 7 14.14 2 9.27 8.91 8.26Z";
 ---
 
 <library-content-card>
-<article class="content-card" data-has-notes={hasNotes ? "" : undefined}>
-  <header class="card-header">
-    <div>
-      <h3>{link ? <a href={link}>{title}</a> : title}</h3>
-      {creator && <p class="creator">{creator}</p>}
-    </div>
-    <div class="card-meta">
-      {year !== undefined && <span class="year">({year})</span>}
-      {rating !== undefined && (
-        <div class="rating" role="img" aria-label={`Rated ${rating} out of 5`}>
-          <span style="display: flex; gap: 0.15rem;" aria-hidden="true">
-            {Array.from({ length: 5 }, (_, index) => (
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                style="display: block; flex-shrink: 0;"
-                focusable="false"
-              >
-                <path
-                  d={starPath}
-                  fill={rating - index >= 1 ? "var(--ink)" : "var(--paper)"}
-                />
-                {rating - index > 0 && rating - index < 1 && (
-                  <path d={halfStarPath} fill="var(--ink)" />
-                )}
-                <path
-                  d={starPath}
-                  fill="none"
-                  stroke="var(--ink)"
-                  stroke-width="1.3"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            ))}
-          </span>
+  <article class="content-card">
+    <div class="card-summary">
+      <header class="card-header">
+        <div class="book-heading">
+          <h3 class="book-title">
+            {link ? <a href={link}>{title}</a> : title}
+          </h3>
+          {byline && <p class="book-byline">{byline}</p>}
         </div>
+        {rating !== undefined && (
+          <span
+            class="rating"
+            role="img"
+            aria-label={`Rated ${rating} out of 5`}
+          >
+            {Array.from({ length: 5 }, (_, index) => {
+              const fill = rating - index;
+              return (
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    d={starPath}
+                    fill={fill >= 1 ? "currentColor" : "none"}
+                  />
+                  {fill === 0.5 && (
+                    <path d={halfStarPath} fill="currentColor" />
+                  )}
+                  <path
+                    d={starPath}
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.3"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              );
+            })}
+          </span>
+        )}
+      </header>
+      {badgeGroups.map(({ name, style, panelId, badges }) => (
+        <div class:list={["badge-overflow", { "status-row": style === "status" }]} data-disclosure>
+          <div class="badge-row">
+            {badges.slice(0, 2).map((value) => (
+              <span class:list={["badge", style]}>{value}</span>
+            ))}
+            {badges.length > 2 && (
+              <button
+                class="badge-toggle"
+                type="button"
+                aria-controls={panelId}
+                aria-expanded="false"
+              >
+                <span class="badge-more">
+                  +{badges.length - 2} more
+                </span>
+                <span class="badge-less">Show less</span>
+                <span class="visually-hidden"> {name}</span>
+              </button>
+            )}
+          </div>
+          {badges.length > 2 && (
+            <div class="reveal" id={panelId}>
+              <div class="reveal-clip">
+                <div class="badge-row extra-badges">
+                  {badges.slice(2).map((value) => (
+                    <span class:list={["badge", style]}>{value}</span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      ))}
+      {order !== undefined && (
+        <svg class="order-pin" viewBox="0 0 24 24" role="img" aria-label="Pinned by manual order">
+          <path d="M12 17v5M5 17h14v-1.76a2 2 0 0 0-1.1-1.79l-1.8-.9a2 2 0 0 1-1.1-1.79V7h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v3.76a2 2 0 0 1-1.1 1.79l-1.8.9A2 2 0 0 0 5 15.24Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
       )}
     </div>
-  </header>
-
-  {hasNotes && (
-    <div class="card-body">
-      <div class="card-preview">
-        <div class="preview-inner">
-          <div class="notes library-notes" set:html={notes} />
+    {hasNotes && (
+      <div class="notes-box" data-disclosure>
+        <button
+          class="expand-strip"
+          type="button"
+          aria-label={`Notes for ${title}`}
+          aria-controls={notesId}
+          aria-expanded="false"
+        >
+          Notes <span class="indicator" aria-hidden="true"></span>
+        </button>
+        <div class="reveal" id={notesId}>
+          <div class="reveal-clip">
+            <div class="description library-notes" set:html={notes} />
+          </div>
         </div>
       </div>
-      <button
-          class="card-expand"
-          type="button"
-          aria-expanded="false"
-          aria-label={`Show more about ${title}`}
-        >
-          <span class="indicator-line" aria-hidden="true" />
-      </button>
-    </div>
-  )}
-</article>
+    )}
+  </article>
 </library-content-card>
 
 <script>
   class LibraryContentCard extends HTMLElement {
     private events?: AbortController;
-    private notesObserver?: ResizeObserver;
 
     connectedCallback() {
-      const card = this.querySelector<HTMLElement>(".content-card");
-      const button = this.querySelector<HTMLButtonElement>(".card-expand");
-      const notes = this.querySelector<HTMLElement>(".notes");
-      const preview = this.querySelector<HTMLElement>(".card-preview");
-      if (!card || !button || !notes || !preview) return;
-      const title = card.querySelector("h3")?.textContent ?? "this item";
       this.events?.abort();
       this.events = new AbortController();
+      const { signal } = this.events;
 
-      const updateButton = () => {
-        const expanded = card.hasAttribute("data-expanded");
-        button.setAttribute("aria-expanded", String(expanded));
-        button.setAttribute("aria-label", `${expanded ? "Show less" : "Show more"} about ${title}`);
-      };
-      const updateOverflow = () => {
-        // Measure the unclipped notes against the three-line preview at this width.
-        // Hidden search results are measured again when they become visible.
-        if (!notes.getClientRects().length) return;
-        const limit = parseFloat(getComputedStyle(preview).lineHeight) * 3;
-        const expandable = notes.getBoundingClientRect().height > limit + 1;
-        card.toggleAttribute("data-expandable", expandable);
-        if (!expandable) card.removeAttribute("data-expanded");
-        updateButton();
-      };
+      for (const section of this.querySelectorAll<HTMLElement>("[data-disclosure]")) {
+        const button = section.querySelector<HTMLButtonElement>("button[aria-controls]");
+        const panel = section.querySelector<HTMLElement>(":scope > .reveal");
+        if (!button || !panel) continue;
 
-      this.notesObserver?.disconnect();
-      this.notesObserver = new ResizeObserver(updateOverflow);
-      this.notesObserver.observe(notes);
-      updateOverflow();
-      button.addEventListener("click", () => {
-        if (!card.hasAttribute("data-expandable")) return;
-        card.toggleAttribute("data-expanded");
-        updateButton();
-      }, { signal: this.events.signal });
-      card.addEventListener("click", (event) => {
-        if (event.defaultPrevented || !card.hasAttribute("data-expandable") || card.hasAttribute("data-expanded")) return;
-        if (
-          event.target instanceof Element &&
-          event.target.closest("a, button, input, select, textarea, [contenteditable]")
-        ) return;
-        if (window.getSelection()?.toString()) return;
-        button.click();
-      }, { signal: this.events.signal });
+        // Moving a card during sorting or filtering preserves its disclosure state.
+        panel.inert = !section.hasAttribute("data-expanded");
+        button.addEventListener("click", () => {
+          const expanded = section.toggleAttribute("data-expanded");
+          button.setAttribute("aria-expanded", String(expanded));
+          panel.inert = !expanded;
+        }, { signal });
+      }
+
+      this.setAttribute("data-interactive", "");
     }
 
     disconnectedCallback() {
       this.events?.abort();
-      this.notesObserver?.disconnect();
     }
   }
 
@@ -141,58 +173,53 @@ const halfStarPath = "M12 2V17.77L5.82 21.02 7 14.14 2 9.27 8.91 8.26Z";
 </script>
 
 <style>
-  library-content-card { display: block; }
+  library-content-card {
+    display: block;
+  }
 
   .content-card {
-    position: relative;
-    box-sizing: border-box;
+    --genre-gap: 1rem;
     min-width: 0;
-    min-height: 8rem;
-    padding: 1rem 1rem 1.75rem;
+    padding: var(--card-padding, 1rem);
+    box-sizing: border-box;
     border: 2px solid var(--ink);
     background: var(--paper-high);
     overflow-wrap: anywhere;
   }
 
-  .content-card[data-expandable]:not([data-expanded]) {
-    cursor: pointer;
-  }
-
-  .content-card[data-expandable] {
-    min-height: 12rem;
+  .content-card:not(:has(.badge-overflow)) .card-header {
+    padding-bottom: calc(var(--genre-gap) + 1.175rem + 2px);
   }
 
   .card-header {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: baseline;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
     gap: 0.75rem;
   }
 
-  .card-meta {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    text-align: right;
+  .book-heading {
+    min-inline-size: 0;
   }
 
-  h3 {
-    margin: 0;
+  .book-title {
     font-family: "Bricolage Grotesque", system-ui, sans-serif;
+    margin: 0;
     font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
     line-height: 1.2;
   }
 
-  .year {
-    flex-shrink: 0;
-    color: var(--muted);
-    font:
-      700 0.85rem "Space Mono",
-      monospace;
+  .card-header:has(.rating) {
+    display: grid;
+    grid-template-columns:
+      minmax(0, min(var(--card-title-width, 70%), calc(100% - 5.25rem)))
+      minmax(0, 1fr);
   }
 
-  .creator {
-    margin: 0.25rem 0 0;
+  .book-byline {
+    margin: 0;
     color: var(--muted);
     font-size: 0.875rem;
     font-style: italic;
@@ -200,138 +227,216 @@ const halfStarPath = "M12 2V17.77L5.82 21.02 7 14.14 2 9.27 8.91 8.26Z";
 
   .rating {
     display: flex;
-    align-items: center;
-    gap: 0.75rem;
+    justify-self: end;
+    gap: 0.15rem;
+    max-inline-size: 100%;
+    padding-top: 0.125rem;
+  }
+
+  .rating svg {
+    min-inline-size: 0;
+  }
+
+  .badge-overflow {
+    margin-top: var(--genre-gap);
+  }
+
+  .status-row {
+    margin-top: 0.75rem;
+  }
+
+  .badge-overflow + .status-row {
     margin-top: 0.5rem;
-    font:
-      700 0.8rem "Space Mono",
-      monospace;
   }
 
-  .card-body {
-    margin-top: 0.65rem;
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
   }
 
-  .card-preview {
+  .badge {
+    min-width: 0;
+    max-width: 100%;
+    padding: 0.15rem 0.4rem;
+    border: 1px solid var(--ink);
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .badge.status {
+    background: var(--purple-soft);
+  }
+
+  .badge.genre {
+    background: var(--genre-accent, var(--orange-soft));
+  }
+
+  .badge-toggle {
+    padding: 0.2rem 0.25rem;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
+
+  .badge-toggle:hover {
+    text-decoration: underline;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .extra-badges {
+    padding-top: 6px;
+  }
+
+  .badge-overflow:not([data-expanded]) .badge-less,
+  .badge-overflow[data-expanded] .badge-more {
+    display: none;
+  }
+
+  .notes-box {
+    margin-top: var(--card-section-gap, 2rem);
+    border-top: 1px solid color-mix(in srgb, var(--ink) 20%, var(--paper));
+  }
+
+  .expand-strip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 2rem;
+    padding: 0.375rem 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .expand-strip:focus-visible,
+  .badge-toggle:focus-visible {
+    outline: 1px solid var(--outline);
+    outline-offset: 2px;
+  }
+
+  .indicator {
+    width: 0.45rem;
+    height: 0.45rem;
+    margin-inline-end: 0.125rem;
+    border: solid currentColor;
+    border-width: 0 1px 1px 0;
+    transform: rotate(45deg);
+    transition: transform var(--reduced-duration, var(--card-duration, 300ms))
+      ease-in-out;
+  }
+
+  .notes-box[data-expanded] .indicator {
+    transform: rotate(225deg);
+  }
+
+  library-content-card:not([data-interactive]) :is(.badge-toggle, .expand-strip) {
+    display: none;
+  }
+
+  library-content-card[data-interactive] .reveal {
     display: grid;
-    grid-template-rows: 1fr;
-    font-size: 0.85rem;
-    line-height: 1.55;
-    transition: grid-template-rows 280ms ease;
-  }
-
-  .content-card[data-expandable] .card-preview {
     grid-template-rows: 0fr;
-    -webkit-mask-image: linear-gradient(to bottom, #000 25%, transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 25%, transparent 100%);
+    transition: grid-template-rows var(--reduced-duration, var(--card-duration, 300ms))
+      ease-in-out;
   }
 
-  .preview-inner {
+  library-content-card[data-interactive] [data-expanded] > .reveal {
+    grid-template-rows: 1fr;
+  }
+
+  .reveal-clip {
     min-height: 0;
     overflow: hidden;
   }
 
-  .content-card[data-expandable] .preview-inner {
-    min-height: 4.65em;
+  @media (prefers-reduced-motion: reduce) {
+    library-content-card {
+      --reduced-duration: 0ms;
+    }
   }
 
-  .content-card[data-expanded] .card-preview {
-    grid-template-rows: 1fr;
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-
-  .notes {
+  .description {
     --blockquote-margin: 0.5rem 0;
     --blockquote-padding: 0.65rem 0.85rem;
+    margin: 0;
+    padding: 0.25rem 0 0;
+    font-size: 0.85rem;
+    line-height: 1.55;
   }
 
-  .notes :global(p) {
+  .description :global(p) {
     margin: 0;
   }
 
-  .notes :global(p + p) {
+  .description :global(p + p) {
     margin-top: 0.5rem;
   }
 
-  .notes :global(a) {
+  .description :global(a) {
     text-decoration: underline;
     text-decoration-color: var(--purple);
     text-decoration-thickness: 2px;
     text-underline-offset: 3px;
   }
 
-  .notes :global(:is(ul, ol)) {
+  .description :global(:is(ul, ol)) {
     margin: 0.5rem 0;
     padding-left: 1.25rem;
   }
 
-  .notes :global(:is(img, audio, video)) {
+  .description :global(:is(img, audio, video)) {
     max-width: 100%;
   }
 
-  .notes :global(img) {
+  .description :global(img) {
     height: auto;
   }
 
-  .notes :global(pre) {
+  .description :global(pre) {
     overflow-x: auto;
   }
 
-  h3 a:is(:hover, :focus-visible) {
+  .card-summary {
+    position: relative;
+  }
+
+  .order-pin {
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-end: 0;
+    width: 1rem;
+    height: 1rem;
+    color: var(--muted);
+  }
+
+  .card-summary:has(.order-pin) .badge-row {
+    padding-inline-end: 1.5rem;
+  }
+
+  .book-title a:is(:hover, :focus-visible) {
     text-decoration: underline;
     text-decoration-color: var(--purple);
     text-underline-offset: 3px;
-  }
-
-  .card-expand {
-    display: none;
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    justify-content: center;
-    align-items: center;
-    height: 1.625rem;
-    margin: 0;
-    padding: 0.25rem 0.75rem;
-    border: 0;
-    background: none;
-    color: var(--muted);
-    font:
-      700 0.85rem / 1.55 "Space Mono",
-      monospace;
-    cursor: pointer;
-  }
-
-  .content-card[data-expandable] .card-expand {
-    display: flex;
-  }
-
-  .indicator-line {
-    width: 2.25rem;
-    border-top: 2px solid currentColor;
-    transition: transform 500ms ease;
-  }
-
-  .content-card[data-expanded] .indicator-line {
-    transform: rotate(180deg);
-  }
-
-  .card-expand:focus-visible {
-    outline: none;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .card-preview,
-    .indicator-line {
-      transition: none;
-    }
-  }
-
-  @media (max-width: 520px) {
-    .card-header {
-      gap: 0.5rem;
-    }
   }
 </style>

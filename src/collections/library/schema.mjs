@@ -23,11 +23,18 @@ const linkSchema = z.preprocess(
   z.url().refine((value) => /^https?:\/\//i.test(value), "must use HTTP or HTTPS").optional(),
 );
 
+const badgeTextSchema = nonemptyStringSchema.transform((value) => value.trim());
+const badgeListSchema = z.array(badgeTextSchema).optional();
+const orderSchema = z.int().nonnegative().optional();
+
 const commonItemSchema = z.object({
   year: yearSchema.optional(),
   rating: ratingSchema.optional(),
   link: linkSchema,
   creator: nonemptyStringSchema.optional(),
+  genres: badgeListSchema,
+  labels: badgeListSchema,
+  order: orderSchema,
 }).loose();
 
 export const libraryItemSourceSchemas = {
@@ -47,4 +54,7 @@ export const libraryItemContentSchema = z.object({
   year: yearSchema.optional(),
   rating: ratingSchema.optional(),
   link: z.url().optional(),
+  genres: badgeListSchema,
+  labels: badgeListSchema,
+  order: orderSchema,
 });

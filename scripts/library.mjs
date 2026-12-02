@@ -85,6 +85,9 @@ export function prepareLibraryRecord(record, category) {
       ...(data.year === undefined ? {} : { year: data.year }),
       ...(data.rating === undefined ? {} : { rating: data.rating }),
       ...(data.link === undefined ? {} : { link: data.link }),
+      ...(data.genres?.length ? { genres: data.genres } : {}),
+      ...(data.labels?.length ? { labels: data.labels } : {}),
+      ...(data.order === undefined ? {} : { order: data.order }),
     },
   };
 }
