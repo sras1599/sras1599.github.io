@@ -2810,5 +2810,15 @@
       "yellow",
       "blue"
     ]
+  },
+  {
+    "date": "2026-12-02",
+    "mistakes": 1,
+    "solveOrder": [
+      "yellow",
+      "green",
+      "purple",
+      "blue"
+    ]
   }
 ]
