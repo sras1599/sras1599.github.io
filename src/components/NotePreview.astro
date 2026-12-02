@@ -2,33 +2,26 @@
 /**
  * Preview collection entries from their existing page HTML. Entry-page templates
  * include this component; the collection registry supplies eligible target routes
- * without a separate collection list. Hover or keyboard focus fetches the article
- * header and body into a scrollable panel, caching successful responses for this
- * page's lifetime. Heading and block fragments initially scroll only the preview
- * to their target, with the whole note available above and below. Links marked
- * data-no-preview, indexes, external links,
- * same-page anchors navigate normally. Touch taps open a modal bottom sheet;
- * its toolbar's Open page link opens the note. Target pages must use
- * the shared article markup. The opt-out depends on attribute presence, not value.
- * Eligible links receive an inline blue highlight and ink border, using the same
- * eligibility rule as the preview behavior so other links keep their usual style.
+ * without a separate collection list. Activating an eligible link fetches the
+ * article header and body into a full-width modal bottom sheet, caching
+ * successful responses for this page's lifetime. Heading and block fragments
+ * initially scroll only the preview to their target, with the whole note
+ * available above and below. Links marked data-no-preview, indexes, external
+ * links, and same-page anchors navigate normally. The sheet's Open page link
+ * opens the note. Target pages must use the shared article markup.
+ * Eligible links receive an inline purple highlight and ink border.
  */
 import { CollectionRegistry } from "../collections/registry.mjs";
 ---
 
-<aside
-  id="note-preview"
-  class="note-preview"
+<dialog
+  class="note-preview-sheet"
   aria-label="Note preview"
-  tabindex="0"
   data-routes={JSON.stringify(
     Array.from(CollectionRegistry.values(), (collection) => collection.route)
       .filter((route) => route !== "/"),
   )}
-  hidden
 >
-</aside>
-<dialog class="note-preview-sheet" aria-label="Note preview">
   <div class="note-preview-sheet-controls">
     <div class="note-preview-sheet-label">
       <span>Preview</span>
@@ -39,6 +32,7 @@ import { CollectionRegistry } from "../collections/registry.mjs";
       <span aria-hidden="true">×</span>
     </button>
   </div>
+  <aside id="note-preview" class="note-preview" aria-label="Note content" tabindex="0"></aside>
 </dialog>
 
 <script>
@@ -46,14 +40,10 @@ import { CollectionRegistry } from "../collections/registry.mjs";
   const sheet = document.querySelector<HTMLDialogElement>(".note-preview-sheet")!;
   const closeButton = sheet.querySelector<HTMLButtonElement>("button")!;
   const openPageLink = sheet.querySelector<HTMLAnchorElement>(".note-preview-open-page")!;
-  const routes: string[] = JSON.parse(panel.dataset.routes!);
+  const routes: string[] = JSON.parse(sheet.dataset.routes!);
   const cache = new Map<string, HTMLElement[]>();
   let activeLink: HTMLAnchorElement | null = null;
-  let openTimer: ReturnType<typeof setTimeout> | undefined;
-  let closeTimer: ReturnType<typeof setTimeout> | undefined;
-  let pointerType = "";
   let previousOverflow = "";
-  let restoringFocus = false;
   let swipe: { identifier: number; x: number; y: number; distance: number } | null = null;
   let suppressSwipeClick = false;
 
@@ -68,7 +58,7 @@ import { CollectionRegistry } from "../collections/registry.mjs";
     if (!(target instanceof Element) || panel.contains(target)) return null;
     const link = target.closest<HTMLAnchorElement>("a[href]");
     if (!link || link.hasAttribute("download")) return null;
-    if (link.hasAttribute("data-no-preview")) return null;
+    if (link.hasAttribute("data-no-preview") || (link.target && link.target !== "_self")) return null;
 
     const url = new URL(link.href);
     if (url.origin !== location.origin) return null;
@@ -79,59 +69,22 @@ import { CollectionRegistry } from "../collections/registry.mjs";
     return link;
   }
 
-  // Mark only links that can open this panel. Links inside fetched previews are
-  // not marked because the component deliberately excludes recursive previews.
+  // Mark eligible links so the highlight and dialog hint match the interaction.
   document.querySelectorAll<HTMLAnchorElement>("a[href]").forEach((link) => {
-    if (noteLink(link)) link.setAttribute("data-preview-link", "");
+    if (!noteLink(link)) return;
+    link.setAttribute("data-preview-link", "");
+    link.setAttribute("aria-haspopup", "dialog");
   });
 
-  /** Keep the panel beside its trigger and inside the available viewport. */
-  function positionPanel() {
-    if (!activeLink || panel.hidden || sheet.open) return;
-    const rect = activeLink.getBoundingClientRect();
-    const margin = 12;
-    const gap = 8;
-    const below = window.innerHeight - rect.bottom - margin - gap;
-    const above = rect.top - margin - gap;
-    const placeBelow =
-      below >= Math.min(360, window.innerHeight * 0.6) || below >= above;
-    panel.style.maxHeight = `${Math.max(0, placeBelow ? below : above)}px`;
-    panel.style.left = `${Math.max(margin, Math.min(rect.left, window.innerWidth - panel.offsetWidth - margin))}px`;
-    panel.style.top = `${placeBelow ? rect.bottom + gap : Math.max(margin, rect.top - panel.offsetHeight - gap)}px`;
-  }
-
-  /** Cancel pending work and hide the panel; stale fetches cannot reopen it. */
+  /** Close the sheet and return to the link that opened it. */
   function dismiss() {
-    clearTimeout(openTimer);
-    clearTimeout(closeTimer);
-    panel.hidden = true;
+    if (!sheet.open) return;
     const trigger = activeLink;
     activeLink = null;
-    if (sheet.open) {
-      resetSheetDrag();
-      restoringFocus = true;
-      sheet.close();
-      sheet.before(panel);
-      document.body.style.overflow = previousOverflow;
-      trigger?.focus({ preventScroll: true });
-      restoringFocus = false;
-    }
-  }
-
-  /** Allow the pointer to cross the gap, and keep focused previews readable. */
-  function scheduleClose() {
-    if (sheet.open) return;
-    clearTimeout(closeTimer);
-    closeTimer = setTimeout(() => {
-      if (panel.matches(":hover") || panel.contains(document.activeElement))
-        return;
-      if (
-        activeLink?.matches(":hover") ||
-        activeLink === document.activeElement
-      )
-        return;
-      dismiss();
-    }, 180);
+    resetSheetDrag();
+    sheet.close();
+    document.body.style.overflow = previousOverflow;
+    trigger?.focus({ preventScroll: true });
   }
 
   /**
@@ -146,8 +99,7 @@ import { CollectionRegistry } from "../collections/registry.mjs";
     url.hash = "";
     url.search = "";
     panel.textContent = "Loading note…";
-    panel.hidden = false;
-    positionPanel();
+    panel.scrollTop = 0;
 
     try {
       let content = cache.get(url.href);
@@ -195,7 +147,6 @@ import { CollectionRegistry } from "../collections/registry.mjs";
       if (activeLink !== link) return;
       panel.replaceChildren(...content.map((node) => node.cloneNode(true)));
       panel.scrollTop = 0;
-      positionPanel();
       scrollToFragment(fragment);
     } catch {
       if (activeLink !== link) return;
@@ -203,7 +154,6 @@ import { CollectionRegistry } from "../collections/registry.mjs";
       fallback.href = link.href;
       fallback.textContent = "Preview unavailable. Open note →";
       panel.replaceChildren(fallback);
-      positionPanel();
     }
   }
 
@@ -223,77 +173,19 @@ import { CollectionRegistry } from "../collections/registry.mjs";
     if (!target) return;
 
     const padding = parseFloat(getComputedStyle(panel).paddingTop);
-    const headerHeight = sheet.open
-      ? panel.querySelector(".article-header")?.getBoundingClientRect().height ?? 0
-      : 0;
+    const headerHeight = panel.querySelector(".article-header")?.getBoundingClientRect().height ?? 0;
     panel.scrollTop += target.getBoundingClientRect().top -
       panel.getBoundingClientRect().top - panel.clientTop - padding - headerHeight;
   }
 
-  /** Briefly delay opening so passing across a list does not fetch every note. */
-  function scheduleOpen(link: HTMLAnchorElement) {
-    clearTimeout(closeTimer);
-    if (activeLink === link) return;
-    dismiss();
-    activeLink = link;
-    openTimer = setTimeout(() => void showPreview(link), 250);
-  }
-
-  document.addEventListener("pointerover", (event) => {
-    pointerType = event.pointerType;
-    if (event.pointerType === "touch") return;
-    const link = noteLink(event.target);
-    if (link) scheduleOpen(link);
-  });
-  document.addEventListener("pointerout", (event) => {
-    if (noteLink(event.target)) scheduleClose();
-  });
-  document.addEventListener("focusin", (event) => {
-    if (sheet.open || restoringFocus || pointerType === "touch") return;
-    const link = noteLink(event.target);
-    if (link) scheduleOpen(link);
-    else if (!panel.contains(event.target as Node)) dismiss();
-  });
-  document.addEventListener("focusout", scheduleClose);
-  panel.addEventListener("pointerenter", () => clearTimeout(closeTimer));
-  panel.addEventListener("pointerleave", scheduleClose);
-  document.addEventListener("keydown", (event) => {
-    pointerType = "";
-    if (sheet.open) return;
-    // Arrow Down moves keyboard readers into the scrollable preview; Escape
-    // returns them to the originating link without navigating away.
-    if (
-      event.key === "ArrowDown" &&
-      !panel.hidden &&
-      document.activeElement === activeLink
-    ) {
-      event.preventDefault();
-      panel.focus({ preventScroll: true });
-      return;
-    }
-    if (event.key !== "Escape") return;
-    if (panel.contains(document.activeElement)) activeLink?.focus();
-    dismiss();
-  });
-  document.addEventListener("pointerdown", (event) => {
-    pointerType = event.pointerType;
-    if (sheet.open) return;
-    if (!panel.contains(event.target as Node)) dismiss();
-  });
   document.addEventListener("click", (event) => {
-    if (event.defaultPrevented || event.button !== 0 || event.metaKey ||
+    if (sheet.open || event.defaultPrevented || event.button !== 0 || event.metaKey ||
       event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = noteLink(event.target);
-    if (!link || (link.target && link.target !== "_self")) return;
-    const touchActivation = pointerType === "touch" ||
-      (event.detail > 0 && window.matchMedia("(hover: none)").matches);
-    if (!touchActivation) return;
+    if (!link) return;
     event.preventDefault();
-    dismiss();
     activeLink = link;
     openPageLink.href = link.href;
-    panel.hidden = false;
-    sheet.append(panel);
     previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     sheet.showModal();
@@ -378,19 +270,6 @@ import { CollectionRegistry } from "../collections/registry.mjs";
     event.preventDefault();
     event.stopImmediatePropagation();
   }, true);
-  // Scrolling inside the preview preserves it; scrolling the page dismisses it.
-  document.addEventListener(
-    "scroll",
-    (event) => {
-      if (sheet.open) return;
-      if (event.target instanceof Node && panel.contains(event.target)) return;
-      dismiss();
-    },
-    true,
-  );
-  window.addEventListener("resize", () => {
-    if (!sheet.open) dismiss();
-  });
   // History can restore the existing document, including an open native dialog.
   // Leave the source page ready for reading before the browser caches it.
   window.addEventListener("pagehide", dismiss);
@@ -432,21 +311,17 @@ import { CollectionRegistry } from "../collections/registry.mjs";
   }
 
   .note-preview {
-    position: fixed;
-    z-index: 100;
-    width: min(32rem, calc(100vw - 24px));
+    min-height: 0;
+    flex: 0 1 auto;
     overflow: auto;
     overscroll-behavior: contain;
-    padding: 1.25rem;
-    border: 2px solid var(--ink);
-    background: var(--paper-high);
-    box-shadow: 3px 3px 0 var(--blue-soft);
+    padding: 0 max(var(--gutter), calc((100% - var(--container)) / 2)) max(1.25rem, env(safe-area-inset-bottom));
     overflow-wrap: anywhere;
   }
 
   .note-preview:focus-visible {
     outline: 3px solid var(--blue);
-    outline-offset: 3px;
+    outline-offset: -3px;
   }
 
   .note-preview .article-header {
@@ -470,18 +345,16 @@ import { CollectionRegistry } from "../collections/registry.mjs";
   .note-preview-sheet {
     position: fixed;
     inset: auto 0 0;
-    margin: 0 auto;
+    margin: 0;
     padding: 0;
-    width: min(100%, 40rem);
+    width: auto;
     max-width: 100%;
-    height: 75dvh;
-    max-height: calc(100dvh - 24px);
+    max-height: min(75dvh, calc(100dvh - 24px));
     overflow: hidden;
     color: var(--ink);
     background: var(--paper-high);
-    border: 2px solid var(--ink);
-    border-bottom: 0;
-    border-radius: 16px 16px 0 0;
+    border: 0;
+    border-top: 2px solid var(--ink);
     transition: translate 180ms ease-out;
   }
 
@@ -501,10 +374,11 @@ import { CollectionRegistry } from "../collections/registry.mjs";
 
   .note-preview-sheet-controls {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    padding: 0.5rem 1rem;
+    padding: 0.5rem var(--gutter);
     border-bottom: 1px solid var(--ink);
   }
 
@@ -532,17 +406,6 @@ import { CollectionRegistry } from "../collections/registry.mjs";
   .note-preview-open-page {
     text-decoration: underline;
     text-underline-offset: 0.2em;
-  }
-
-  .note-preview-sheet .note-preview {
-    position: static;
-    width: 100%;
-    min-height: 0;
-    flex: 1;
-    max-height: none !important;
-    border: 0;
-    box-shadow: none;
-    padding: 0 1.25rem max(1.25rem, env(safe-area-inset-bottom));
   }
 
   .note-preview-sheet .article-header {
