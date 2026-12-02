@@ -3,6 +3,7 @@ dist/
 .astro/
 .env
 .env.*
+.ignore
 npm-debug.log*
 TODO.md
 
@@ -11,5 +12,6 @@ TODO.md
 public/_vault/
 .vault-checkout/
 
-# I opened the docs as a vault on obsidian
-docs/.obsidian
+# Local Obsidian documentation symlink
+/docs
+
