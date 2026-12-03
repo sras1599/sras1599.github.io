@@ -560,6 +560,9 @@ to ownership, entry points, or the rules described here.
 - [.github/workflows/deploy.yml](.github/workflows/deploy.yml) checks out website
   code and private vault `main`, builds with `VAULT_PATH`, and deploys the static
   artifact to Pages. Website pushes to `main` and manual dispatch trigger it.
+- [Supabase migrations](supabase/migrations) own the Library recommendation
+  queue schema and access policies. Apply them from the repository root to the
+  linked Supabase project, separately from the GitHub Pages build.
 - [.github/workflows/pr-dependencies.yml](.github/workflows/pr-dependencies.yml)
   runs `npm ci --strict-peer-deps` on Dependabot pull requests targeting `main`.
   The `npm dependency install` job skips other PRs, which satisfies the required

@@ -11,6 +11,8 @@ TODO.md
 .generated/
 public/_vault/
 .vault-checkout/
+supabase/.temp/
+supabase/.branches/
 
 # Local Obsidian documentation symlink
 /docs
