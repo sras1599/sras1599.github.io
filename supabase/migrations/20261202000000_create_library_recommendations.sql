@@ -15,6 +15,7 @@ create table public.library_recommendations (
     (category = 'books' and band_name is null)
     or (category = 'film-and-tv' and author is null and band_name is null)
     or (category = 'music' and author is null and band_name is not null)
+    or (category = 'other' and year is null and author is null and band_name is null)
   ),
   constraint library_recommendations_title check (
     title ~ '[^[:space:]]' and char_length(title) <= 300
