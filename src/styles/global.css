@@ -740,6 +740,43 @@ h3 {
   text-decoration: none;
 }
 
+/* Inline controls use the same bordered treatment in article prose. */
+:is(a[data-preview-link]:not([data-no-preview]), button[data-recommendation-trigger]) {
+  color: var(--ink);
+  background: var(--purple-soft);
+  border: 1px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  padding: 0.02em 0.2em;
+  border-radius: 2px;
+  text-decoration: none;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+button[data-recommendation-trigger] {
+  --inline-control-focus-offset: -2px;
+  display: inline;
+  font: inherit;
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:is(a[data-preview-link]:not([data-no-preview]), button[data-recommendation-trigger]):focus-visible {
+  background: var(--purple);
+  box-shadow: 1px 1px 0 var(--ink);
+  outline: 2px solid var(--ink);
+  outline-offset: var(--inline-control-focus-offset, 3px);
+}
+
+@media (hover: hover) {
+  :is(a[data-preview-link]:not([data-no-preview]), button[data-recommendation-trigger]):hover {
+    background: var(--purple);
+    box-shadow: 1px 1px 0 var(--ink);
+  }
+}
+
 .article-body abbr[data-tooltip] {
   position: relative;
   display: inline-block;

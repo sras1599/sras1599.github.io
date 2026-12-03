@@ -20,6 +20,24 @@ const removeFootnoteBacklinks = {
   },
 };
 
+const libraryIndexUrl = new URL("./.generated/_indexes/library.md", import.meta.url).href;
+
+const libraryRecommendationTrigger = {
+  name: "library-recommendation-trigger",
+  element: {
+    filter: ["a"],
+    visit(node, context) {
+      if (context.fileURL?.href !== libraryIndexUrl || node.properties.href !== "#recommend-something") return;
+      context.replaceNode(node, {
+        type: "element",
+        tagName: "span",
+        properties: { "data-library-recommendation": "" },
+        children: node.children,
+      });
+    },
+  },
+};
+
 const imageCaptions = {
   name: "image-captions",
   element: [{
@@ -166,7 +184,7 @@ export default defineConfig({
     processor: satteri({
       features: { rawHtml: true },
       mdastPlugins: [markdownHighlights],
-      hastPlugins: [removeFootnoteBacklinks, imageCaptions],
+      hastPlugins: [removeFootnoteBacklinks, libraryRecommendationTrigger, imageCaptions],
     }),
   },
 });

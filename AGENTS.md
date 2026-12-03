@@ -67,6 +67,15 @@ to ownership, entry points, or the rules described here.
   standalone `{{The Illustrated cards come here}}` drafting placeholder.
   `src/pages/library/index.astro` renders the introduction with BaseLayout and
   article typography, followed by dynamically discovered category cards.
+  A Markdown link targeting `#recommend-something` in the Library introduction
+  becomes an inline button for `LibraryRecommendationForm.astro` when the
+  Supabase URL and publishable key are configured. Otherwise the phrase displays
+  as plain text. The Library landing page offers Books, Film and TV, Music,
+  and Other as radio badges. The Books, Film and TV, and Music pages add an
+  inline-styled CTA after their introductions and open the shared dialog with
+  only their own fields and a fixed category. Its close icon, backdrop, and Escape
+  dismiss it. The browser posts to Supabase using the queue's anonymous insert
+  policy. The green success button and confetti follow a successful response.
   Descendant `_website.md` markers without `collection` declare categories using
   required title/slug and optional publish/preview/sitemap flags, validated by
   `src/collections/library/schema.mjs`. The Library root accepts publish/preview/sitemap
@@ -83,6 +92,10 @@ to ownership, entry points, or the rules described here.
   bodies; unselected category bodies are not prepared or exported. Empty bodies
   render no description. Root marker bodies remain unsupported, and a different
   collection boundary ends category discovery.
+  Category pages link back to the Library and to the other selected categories
+  above the title. “Also in the Library” lists categories by descending title
+  length. On mobile, the label shares the back link's row, and the category
+  links appear one per line below it on the right.
   `src/components/LibraryCategoryLayout.astro` owns the centered, two-column
   pinboard arrangement used by `/library`, with small rotations and staggered
   offsets. Each third card spans a separate grid row; row gaps accommodate offsets,
@@ -307,7 +320,8 @@ to ownership, entry points, or the rules described here.
   `/showcase` route linked from `/admin`, is the place to display proposed UI
   changes and interactive feature previews for review. Prefer it over standalone
   mockups when demonstrating changes to this website, reusing production components
-  where practical. It is currently an empty shell. Keep demos development-only
+  where practical. It hosts the shared Library recommendation dialog with
+  adjustable preview controls and simulated submissions. Keep demos development-only
   and remove completed experiments when they are no longer useful.
 - `src/components/LibraryContentCard.astro` renders imported media on category pages.
   Cards use paper backgrounds and square ink
@@ -565,7 +579,9 @@ to ownership, entry points, or the rules described here.
   and store the required recommendation text in `title`. Recommender name and
   reason are optional, and year, author, and band name must be null. Apply the
   migrations from the repository root to the linked Supabase project, separately
-  from the GitHub Pages build.
+  from the GitHub Pages build. Set the website's Actions variables
+  `PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the project URL
+  and its `sb_publishable_` key. Use the same variables in `.env` for local use.
 - [.github/workflows/pr-dependencies.yml](.github/workflows/pr-dependencies.yml)
   runs `npm ci --strict-peer-deps` on Dependabot pull requests targeting `main`.
   The `npm dependency install` job skips other PRs, which satisfies the required

@@ -1,0 +1,809 @@
+---
+import clappingCatUrl from "../assets/library/cat-clapping.gif?url";
+import type { LibraryRecommendationCategory } from "../collections/library/recommendations";
+
+type Props =
+  | { preview: true; endpoint?: never; publishableKey?: never; category?: never }
+  | {
+      preview?: false;
+      endpoint: string;
+      publishableKey: string;
+      category?: LibraryRecommendationCategory;
+    };
+
+const { preview = false, endpoint, publishableKey, category } = Astro.props;
+
+const itemNamePrompt = "What's it called?";
+const copy = {
+  heading: "Got something for me? 🥹",
+  thanks: "Thank you!",
+  category: "What is it?",
+  choices: {
+    books: {
+      label: "Book",
+      title: itemNamePrompt,
+      example: "Book title",
+    },
+    "film-and-tv": {
+      label: "Movie/TV series",
+      title: itemNamePrompt,
+      example: "Film or series title",
+      year: "When did it come out?",
+    },
+    music: {
+      label: "Music album",
+      title: itemNamePrompt,
+      example: "Album title",
+    },
+    other: {
+      label: "Something else",
+      title: "Tell me more",
+      example: "A place, game, link, anything goes!",
+    },
+  },
+  author: "Who wrote it?",
+  authorPlaceholder: "✍️",
+  artist: "Who’s the artist or band?",
+  artistPlaceholder: "🧑‍🎤",
+  yearPlaceholder: "Just the year is enough",
+  name: "Thy name, kind stranger?",
+  namePlaceholder: "For a chance at online GLORYYYY",
+  reason: "Why do you think I'll like it?",
+  reasonExample:
+    "I believe there's a certain charm to anything recommended with enthusiasm. This is your place to show it",
+  submit: "Send it!",
+  sent: "Sent!",
+};
+const fixedChoice = category ? copy.choices[category] : undefined;
+---
+
+<div
+  class="library-recommendation"
+  data-endpoint={endpoint}
+  data-publishable-key={publishableKey}
+>
+  {fixedChoice && (
+    <button
+      type="button"
+      class="category-trigger"
+      data-recommendation-trigger
+      aria-haspopup="dialog"
+      disabled
+    >
+      Got something I might like?
+    </button>
+  )}
+  <dialog aria-labelledby="recommendation-heading">
+    <header>
+      <div class="dialog-heading">
+        <h2 id="recommendation-heading" data-thanks={copy.thanks} tabindex="-1">{copy.heading}</h2>
+        <img
+          class="clapping-cat"
+          data-src={clappingCatUrl}
+          width="414"
+          height="480"
+          alt=""
+          hidden
+        />
+      </div>
+      <button
+        type="button"
+        class="dialog-close"
+        aria-label="Close recommendation form"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="m6 6 12 12M18 6 6 18" />
+        </svg>
+      </button>
+    </header>
+    <form method="dialog">
+      {fixedChoice ? (
+        <input
+          type="hidden"
+          name="category"
+          value={category}
+          data-title={fixedChoice.title}
+          data-title-example={fixedChoice.example}
+          data-year={"year" in fixedChoice ? fixedChoice.year : undefined}
+        />
+      ) : (
+        <fieldset class="category-options">
+          <legend>{copy.category}</legend>
+          <div class="category-badges">
+            {Object.entries(copy.choices).map(([value, choice]) => (
+              <label>
+                <input
+                  type="radio"
+                  name="category"
+                  value={value}
+                  required
+                  checked={value === "books"}
+                  data-title={choice.title}
+                  data-title-example={choice.example}
+                  data-year={"year" in choice ? choice.year : undefined}
+                />
+                <span>{choice.label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      <fieldset data-fields hidden disabled>
+        <label for="recommendation-title" data-title-label>
+          Title
+        </label>
+        <input
+          id="recommendation-title"
+          name="title"
+          type="text"
+          required
+          maxlength="300"
+        />
+
+        <div data-categories="books" hidden>
+          <label for="recommendation-author">
+            {copy.author} <sup>optional</sup>
+          </label>
+          <input
+            id="recommendation-author"
+            name="author"
+            type="text"
+            maxlength="200"
+            placeholder={copy.authorPlaceholder}
+            disabled
+          />
+        </div>
+
+        <div data-categories="music" hidden>
+          <label for="recommendation-artist">{copy.artist}</label>
+          <input
+            id="recommendation-artist"
+            name="band_name"
+            type="text"
+            required
+            maxlength="200"
+            placeholder={copy.artistPlaceholder}
+            disabled
+          />
+        </div>
+
+        <div data-year-field hidden>
+          <label for="recommendation-year">
+            <span data-year-label></span> <sup>optional</sup>
+          </label>
+          <input
+            id="recommendation-year"
+            name="year"
+            type="number"
+            min="1"
+            max="9999"
+            step="1"
+            placeholder={copy.yearPlaceholder}
+            disabled
+          />
+        </div>
+
+        <label for="recommendation-name">
+          {copy.name} <sup>optional</sup>
+        </label>
+        <input
+          id="recommendation-name"
+          name="recommender_name"
+          type="text"
+          autocomplete="name"
+          maxlength="120"
+          placeholder={copy.namePlaceholder}
+        />
+
+        <label for="recommendation-reason">
+          {copy.reason} <sup>optional</sup>
+        </label>
+        <textarea
+          id="recommendation-reason"
+          name="reason"
+          rows="3"
+          maxlength="2000"
+          placeholder={copy.reasonExample}
+        ></textarea>
+
+        {preview && (
+          <label class="simulate-failure">
+            <input type="checkbox" data-simulate-failure />
+            Simulate failure
+          </label>
+        )}
+        <div class="submission-actions">
+          <button
+            type="submit"
+            class="filter-button"
+            data-sent-label={copy.sent}
+          >
+            {copy.submit}
+          </button>
+          <p class="submission-note">
+            <span aria-hidden="true">✨</span>
+            <span>
+              Recommendations I like will be added to the library with a{" "}
+              <em>recommended</em> label (or{" "}
+              <em>recommended by [your name]</em> if you leave one).
+            </span>
+          </p>
+        </div>
+      </fieldset>
+    </form>
+    <p class="submission-status" role="status" tabindex="-1"></p>
+    <canvas class="celebration" popover="manual" aria-hidden="true"></canvas>
+  </dialog>
+</div>
+
+<script>
+  import confetti from "canvas-confetti";
+
+  const preview = document.querySelector<HTMLElement>(
+    ".library-recommendation",
+  )!;
+  const dialog = preview.querySelector("dialog")!;
+  const heading = dialog.querySelector<HTMLHeadingElement>("#recommendation-heading")!;
+  const originalHeading = heading.textContent;
+  const sticker = dialog.querySelector<HTMLImageElement>(".clapping-cat")!;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const close = dialog.querySelector<HTMLButtonElement>(".dialog-close")!;
+  const form = dialog.querySelector("form")!;
+  const categories =
+    form.querySelector<HTMLFieldSetElement>(".category-options");
+  const fixedCategory = form.querySelector<HTMLInputElement>('input[type="hidden"][name="category"]');
+  const fields = form.querySelector<HTMLFieldSetElement>("[data-fields]")!;
+  const categoryFields =
+    fields.querySelectorAll<HTMLElement>("[data-categories]");
+  const titleLabel = fields.querySelector("[data-title-label]")!;
+  const title = fields.querySelector<HTMLInputElement>('[name="title"]')!;
+  const yearField = fields.querySelector<HTMLElement>("[data-year-field]")!;
+  const yearLabel = yearField.querySelector("[data-year-label]")!;
+  const yearInput = yearField.querySelector("input")!;
+  const simulateFailure = fields.querySelector<HTMLInputElement>(
+    "[data-simulate-failure]",
+  );
+  const endpoint = preview.dataset.endpoint;
+  const submit = fields.querySelector<HTMLButtonElement>('[type="submit"]')!;
+  const submitLabel = submit.textContent;
+  const sentLabel = submit.dataset.sentLabel!;
+  const status = dialog.querySelector<HTMLElement>('[role="status"]')!;
+  const requiredText = fields.querySelectorAll<HTMLInputElement>(
+    "input[type=text][required]",
+  );
+  const viewport = window.visualViewport;
+  let trigger: HTMLButtonElement | null = null;
+  let previousOverflow = "";
+  let pointerStartedOutside = false;
+  let stickerAsset: Promise<Blob | null> | undefined;
+
+  function stopSticker() {
+    const source = sticker.getAttribute("src");
+    if (!source) return;
+    sticker.hidden = true;
+    sticker.removeAttribute("src");
+    URL.revokeObjectURL(source);
+  }
+
+  function clearSubmissionError() {
+    if (!status.hasAttribute("data-submission-error")) return;
+    status.removeAttribute("data-submission-error");
+    status.textContent = "";
+  }
+
+  function updateFields() {
+    const choice = fixedCategory ?? categories?.querySelector<HTMLInputElement>("input:checked");
+    fields.hidden = fields.disabled = !choice;
+    if (choice) {
+      titleLabel.textContent = choice.dataset.title!;
+      title.placeholder = choice.dataset.titleExample ?? "";
+    }
+    const year = choice?.dataset.year;
+    yearField.hidden = yearInput.disabled = !year;
+    yearLabel.textContent = year ?? "";
+    for (const group of categoryFields) {
+      const visible = Boolean(
+        choice && group.dataset.categories!.split(" ").includes(choice.value),
+      );
+      group.hidden = !visible;
+      group.querySelector("input")!.disabled = !visible;
+    }
+  }
+
+  categories?.addEventListener("change", updateFields);
+  form.addEventListener("input", clearSubmissionError);
+  form.addEventListener("change", clearSubmissionError);
+  form.addEventListener("invalid", clearSubmissionError, true);
+  for (const input of requiredText) {
+    input.addEventListener("input", () => input.setCustomValidity(""));
+  }
+  updateFields();
+
+  // Keep the dialog inside the visible area while a mobile keyboard is open.
+  function fitViewport() {
+    if (!viewport) return;
+    dialog.style.setProperty(
+      "--dialog-viewport-height",
+      `${viewport.height}px`,
+    );
+    dialog.style.setProperty(
+      "--dialog-viewport-top",
+      `${viewport.offsetTop}px`,
+    );
+  }
+
+  const introduction = preview
+    .closest("article")
+    ?.querySelector("[data-library-introduction]");
+  const triggers = Array.from(preview.querySelectorAll<HTMLButtonElement>("[data-recommendation-trigger]"));
+  for (const marker of introduction?.querySelectorAll(
+    "[data-library-recommendation]",
+  ) ?? []) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("aria-haspopup", "dialog");
+    button.setAttribute("data-recommendation-trigger", "");
+    button.append(...marker.childNodes);
+    marker.replaceWith(button);
+    triggers.push(button);
+  }
+
+  for (const button of triggers) {
+    button.addEventListener("click", () => {
+      clearSubmissionError();
+      if (!reducedMotion.matches) {
+        stickerAsset ??= fetch(sticker.dataset.src!)
+          .then((response) => response.ok ? response.blob() : null)
+          .catch(() => null);
+      }
+      trigger = button;
+      previousOverflow = document.body.style.overflow;
+      viewport?.addEventListener("resize", fitViewport);
+      viewport?.addEventListener("scroll", fitViewport);
+      fitViewport();
+      dialog.showModal();
+      document.body.style.overflow = "hidden";
+      const category =
+        categories?.querySelector<HTMLInputElement>("input:checked") ??
+        categories?.querySelector("input");
+      (submit.disabled ? close : category ?? heading).focus();
+    });
+    button.disabled = false;
+  }
+  close.addEventListener("click", () => dialog.close());
+
+  function isBackdrop(event: MouseEvent) {
+    if (event.target !== dialog) return false;
+    const { left, right, top, bottom } = dialog.getBoundingClientRect();
+    return (
+      event.clientX < left ||
+      event.clientX > right ||
+      event.clientY < top ||
+      event.clientY > bottom
+    );
+  }
+
+  dialog.addEventListener("pointerdown", (event) => {
+    pointerStartedOutside = isBackdrop(event);
+  });
+  dialog.addEventListener("click", (event) => {
+    if (pointerStartedOutside && isBackdrop(event)) dialog.close();
+    pointerStartedOutside = false;
+  });
+  dialog.addEventListener("close", () => {
+    stopSticker();
+    pointerStartedOutside = false;
+    viewport?.removeEventListener("resize", fitViewport);
+    viewport?.removeEventListener("scroll", fitViewport);
+    document.body.style.overflow = previousOverflow;
+    trigger?.focus({ preventScroll: true });
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (submit.disabled || submit.hasAttribute("data-sent")) return;
+    clearSubmissionError();
+
+    for (const input of requiredText) {
+      if (input.disabled || input.value.trim()) continue;
+      input.setCustomValidity("Enter a value for this field.");
+      input.reportValidity();
+      return;
+    }
+
+    const recommendation: Record<string, string | number> = {};
+    for (const [name, rawValue] of new FormData(form)) {
+      const value = String(rawValue).trim();
+      if (value) recommendation[name] = name === "year" ? Number(value) : value;
+    }
+
+    if (categories) categories.disabled = true;
+    fields.disabled = true;
+    submit.disabled = true;
+    submit.textContent = "Sending…";
+    status.setAttribute("data-visually-hidden", "");
+    status.textContent = "Sending recommendation…";
+    let succeeded = false;
+    if (endpoint) {
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            apikey: preview.dataset.publishableKey!,
+            "Content-Type": "application/json",
+            Prefer: "return=minimal",
+          },
+          body: JSON.stringify(recommendation),
+          signal: AbortSignal.timeout(15_000),
+        });
+        succeeded = response.ok;
+        if (!succeeded) {
+          const error: { code?: string } | null = await response
+            .json()
+            .catch(() => null);
+          console.error("Supabase rejected the recommendation", {
+            status: response.status,
+            code: error?.code,
+            requestId: response.headers.get("sb-request-id"),
+          });
+        }
+      } catch (error) {
+        console.error(
+          "Could not reach Supabase to send the recommendation",
+          error,
+        );
+      }
+    } else if (simulateFailure) {
+      const shouldFail = simulateFailure.checked;
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 400));
+      succeeded = !shouldFail;
+    }
+
+    status.toggleAttribute("data-visually-hidden", succeeded);
+    if (!succeeded) {
+      status.setAttribute("data-submission-error", "");
+      status.textContent = "Couldn’t send your recommendation. Try again?";
+    } else {
+      form.reset();
+      status.textContent = `Thanks for recommending “${recommendation.title}”!`;
+    }
+
+    if (categories) categories.disabled = false;
+    submit.disabled = false;
+    updateFields();
+
+    if (succeeded) {
+      heading.textContent = heading.dataset.thanks!;
+      submit.textContent = sentLabel;
+      submit.setAttribute("data-sent", "");
+      submit.setAttribute("aria-disabled", "true");
+      if (dialog.open && document.activeElement !== close) submit.focus();
+      submit.dispatchEvent(new Event("recommendation-sent", { bubbles: true }));
+
+      const celebrationEndsAt = performance.now() + 3000;
+      void stickerAsset?.then((asset) => {
+        if (!asset || !dialog.open || reducedMotion.matches || performance.now() >= celebrationEndsAt) return;
+        sticker.src = URL.createObjectURL(asset);
+        sticker.hidden = false;
+      });
+
+      window.setTimeout(() => {
+        stopSticker();
+        heading.textContent = originalHeading;
+        submit.textContent = submitLabel;
+        submit.removeAttribute("data-sent");
+        submit.removeAttribute("aria-disabled");
+      }, 3000);
+      return;
+    }
+
+    submit.textContent = submitLabel;
+    if (dialog.open) status.focus();
+  });
+
+  const celebration = dialog.querySelector<HTMLCanvasElement>(".celebration")!;
+  const burst = confetti.create(celebration, {
+    resize: true,
+    disableForReducedMotion: true,
+  });
+  const palette = getComputedStyle(preview);
+  const colors = ["--pink", "--cyan"].map((color) =>
+    palette.getPropertyValue(color).trim(),
+  );
+
+  dialog.addEventListener("recommendation-sent", async (event) => {
+    if (
+      !dialog.open ||
+      reducedMotion.matches ||
+      typeof celebration.showPopover !== "function"
+    )
+      return;
+    if (!(event.target instanceof HTMLButtonElement)) return;
+
+    celebration.showPopover();
+    const button = event.target.getBoundingClientRect();
+    const canvas = celebration.getBoundingClientRect();
+    try {
+      await burst({
+        origin: {
+          x: (button.left + button.width / 2 - canvas.left) / canvas.width,
+          y: (button.top + button.height / 2 - canvas.top) / canvas.height,
+        },
+        colors,
+        shapes: ["square"],
+        particleCount: 180,
+        startVelocity: 58,
+        spread: 130,
+        gravity: 0.85,
+        scalar: 1.2,
+        ticks: 135,
+      });
+    } finally {
+      if (celebration.matches(":popover-open")) celebration.hidePopover();
+    }
+  });
+
+  dialog.addEventListener("close", () => burst.reset());
+</script>
+
+<style>
+  .category-trigger {
+    margin-top: 1rem;
+  }
+
+  .celebration {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    pointer-events: none;
+  }
+
+  dialog {
+    position: fixed;
+    --dialog-top-gap: clamp(
+      0.75rem,
+      calc(var(--dialog-viewport-height, 100dvh) * 0.12),
+      5rem
+    );
+    inset-block-start: calc(
+      var(--dialog-viewport-top, 0px) + var(--dialog-top-gap)
+    );
+    inset-block-end: auto;
+    margin-block: 0;
+    width: min(32rem, calc(100% - 1.5rem));
+    max-height: calc(
+      var(--dialog-viewport-height, 100dvh) - var(--dialog-top-gap) - 0.75rem
+    );
+    overscroll-behavior: contain;
+    padding: clamp(1rem, 4vw, 1.5rem);
+    border: 2px solid var(--ink);
+    background: var(--paper-high);
+    color: var(--ink);
+    box-shadow: 2px 2px 0 var(--modal-outline, var(--yellow));
+  }
+
+  dialog::backdrop {
+    background: rgb(26 28 26 / 50%);
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: clamp(1.25rem, 5vw, 1.5rem);
+  }
+
+  .dialog-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .clapping-cat {
+    width: auto;
+    height: 2.75rem;
+  }
+
+  .dialog-close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  fieldset {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  label,
+  legend {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-weight: 600;
+  }
+
+  [data-fields] label {
+    margin-top: var(--recommendation-field-gap, 1rem);
+  }
+
+  [data-fields] sup {
+    color: var(--muted);
+    font-size: 0.75em;
+    font-weight: 400;
+    line-height: 0;
+  }
+
+  [data-fields] input:not([type="checkbox"]),
+  textarea {
+    width: 100%;
+    padding: 0.45rem 0.6rem;
+    border: 1px solid var(--ink);
+    border-radius: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+  }
+
+  .category-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .category-badges label {
+    position: relative;
+    margin: 0;
+  }
+
+  .category-badges input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+  }
+
+  .category-badges span {
+    display: flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid var(--ink);
+    border-radius: 2px;
+    background: var(--paper);
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+
+  .category-badges input:checked + span {
+    background: var(--selected-category-background, var(--orange-soft));
+  }
+
+  .category-badges input:focus-visible + span {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
+
+  .dialog-close:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  .category-badges input:disabled + span {
+    opacity: 0.7;
+    cursor: default;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    font-size: 0.875em;
+  }
+
+  input[name="author"]::placeholder,
+  input[name="band_name"]::placeholder {
+    opacity: 0.5;
+  }
+
+  textarea {
+    display: block;
+    resize: vertical;
+  }
+
+  .simulate-failure {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-bottom: 0;
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+
+  [type="submit"] {
+    background: var(--purple-soft);
+  }
+
+  [type="submit"]:hover {
+    background: var(--purple);
+  }
+
+  [type="submit"][data-sent] {
+    background: var(--green);
+    cursor: default;
+  }
+
+  button:disabled {
+    cursor: default;
+    opacity: 0.7;
+  }
+
+  .submission-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin-top: var(--recommendation-field-gap, 1rem);
+  }
+
+  .submission-note {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.25em;
+    flex: 1 1 12rem;
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  .submission-note em {
+    font-weight: 700;
+  }
+
+  .submission-status {
+    margin: 0.75rem 0 0;
+    overflow-wrap: anywhere;
+  }
+
+  .submission-status:empty {
+    margin: 0;
+  }
+
+  .submission-status[data-visually-hidden] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+</style>

@@ -1,5 +1,20 @@
 ---
+import LibraryRecommendationForm from "../components/LibraryRecommendationForm.astro";
 import "../styles/global.css";
+
+const accentColors = [
+  "Blue",
+  "Orange",
+  "Green",
+  "Yellow",
+  "Purple",
+  "Teal",
+  "Pink",
+  "Red",
+  "Cyan",
+  "Indigo",
+];
+
 ---
 
 <!doctype html>
@@ -11,10 +26,142 @@ import "../styles/global.css";
     <title>Component showcase</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Bricolage+Grotesque:wght@600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Bricolage+Grotesque:wght@600;700;800&family=Space+Mono:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
   </head>
   <body>
-    <main aria-label="Component showcase"></main>
+    <main class="site-shell" aria-label="Component showcase">
+      <article class="article">
+        <h1>Library recommendation form</h1>
+        <div class="preview-controls">
+          <label>
+            Selected category color
+            <select data-category-color>
+              {accentColors.map((color) => (
+                <option
+                  value={color.toLowerCase()}
+                  selected={color === "Orange"}
+                >
+                  {color}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Modal outline color
+            <select data-outline-color>
+              {accentColors.map((color) => (
+                <option
+                  value={color.toLowerCase()}
+                  selected={color === "Yellow"}
+                >
+                  {color}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div class="spacing-control">
+            <label for="field-spacing">Field spacing</label>
+            <span data-spacing-value aria-hidden="true">
+              16 px
+            </span>
+            <input
+              id="field-spacing"
+              type="range"
+              min="8"
+              max="28"
+              value="16"
+              aria-valuetext="16 pixels"
+            />
+          </div>
+        </div>
+        <div class="article-body" data-library-introduction>
+          <p>
+            You can{" "}
+            <span data-library-recommendation>recommend something to me</span>.
+          </p>
+        </div>
+        <LibraryRecommendationForm preview />
+      </article>
+    </main>
   </body>
 </html>
 
+<script>
+  const category = document.querySelector<HTMLSelectElement>(
+    "[data-category-color]",
+  )!;
+  const outline = document.querySelector<HTMLSelectElement>(
+    "[data-outline-color]",
+  )!;
+  const preview = category.closest("article")!;
+  const spacing = document.querySelector<HTMLInputElement>("#field-spacing")!;
+  const spacingValue = document.querySelector("[data-spacing-value]")!;
+
+  function updateColors() {
+    preview.style.setProperty(
+      "--selected-category-background",
+      `var(--${category.value}-soft)`,
+    );
+    preview.style.setProperty("--modal-outline", `var(--${outline.value})`);
+  }
+
+  category.addEventListener("change", updateColors);
+  outline.addEventListener("change", updateColors);
+  updateColors();
+
+  function updateSpacing() {
+    preview.style.setProperty(
+      "--recommendation-field-gap",
+      `${spacing.value}px`,
+    );
+    spacingValue.textContent = `${spacing.value} px`;
+    spacing.setAttribute("aria-valuetext", `${spacing.value} pixels`);
+  }
+
+  spacing.addEventListener("input", updateSpacing);
+  updateSpacing();
+
+</script>
+
+<style>
+  .preview-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .preview-controls label {
+    display: grid;
+    gap: 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .preview-controls select {
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--ink);
+    border-radius: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+  }
+
+  .spacing-control {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .spacing-control input {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin: 0;
+    accent-color: var(--purple);
+  }
+</style>

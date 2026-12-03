@@ -400,37 +400,6 @@ import { CollectionRegistry } from "../collections/registry.mjs";
 </script>
 
 <style is:global>
-  /* Small inline labels echo the site's bordered cards without interrupting
-     wrapping or shifting the surrounding text when hovered or focused. */
-  a[data-preview-link]:not([data-no-preview]) {
-    color: var(--ink);
-    background: var(--purple-soft);
-    border: 1px solid var(--ink);
-    box-shadow: 2px 2px 0 var(--ink);
-    padding: 0.02em 0.2em;
-    border-radius: 2px;
-    text-decoration: none;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
-  }
-
-  a[data-preview-link]:not([data-no-preview]):focus-visible {
-    background: var(--purple);
-    box-shadow: 1px 1px 0 var(--ink);
-  }
-
-  @media (hover: hover) {
-    a[data-preview-link]:not([data-no-preview]):hover {
-      background: var(--purple);
-      box-shadow: 1px 1px 0 var(--ink);
-    }
-  }
-
-  a[data-preview-link]:not([data-no-preview]):focus-visible {
-    outline: 2px solid var(--ink);
-    outline-offset: 3px;
-  }
-
   .note-preview {
     position: fixed;
     z-index: 100;
