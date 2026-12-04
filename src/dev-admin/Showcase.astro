@@ -49,19 +49,6 @@ const accentColors = [
               ))}
             </select>
           </label>
-          <label>
-            Modal outline color
-            <select data-outline-color>
-              {accentColors.map((color) => (
-                <option
-                  value={color.toLowerCase()}
-                  selected={color === "Yellow"}
-                >
-                  {color}
-                </option>
-              ))}
-            </select>
-          </label>
           <div class="spacing-control">
             <label for="field-spacing">Field spacing</label>
             <span data-spacing-value aria-hidden="true">
@@ -93,24 +80,19 @@ const accentColors = [
   const category = document.querySelector<HTMLSelectElement>(
     "[data-category-color]",
   )!;
-  const outline = document.querySelector<HTMLSelectElement>(
-    "[data-outline-color]",
-  )!;
   const preview = category.closest("article")!;
   const spacing = document.querySelector<HTMLInputElement>("#field-spacing")!;
   const spacingValue = document.querySelector("[data-spacing-value]")!;
 
-  function updateColors() {
+  function updateCategoryColor() {
     preview.style.setProperty(
       "--selected-category-background",
       `var(--${category.value}-soft)`,
     );
-    preview.style.setProperty("--modal-outline", `var(--${outline.value})`);
   }
 
-  category.addEventListener("change", updateColors);
-  outline.addEventListener("change", updateColors);
-  updateColors();
+  category.addEventListener("change", updateCategoryColor);
+  updateCategoryColor();
 
   function updateSpacing() {
     preview.style.setProperty(

@@ -75,7 +75,10 @@ to ownership, entry points, or the rules described here.
   and Other as radio badges. The Books, Film and TV, and Music pages add an
   inline-styled CTA after their introductions and open the shared dialog with
   only their own fields and a fixed category. Its close icon, backdrop, and Escape
-  dismiss it. The browser posts to Supabase using the queue's anonymous insert
+  dismiss it.
+  The dialog uses an ink border and a subtle neutral shadow at
+  every width. At 640px and below, focused text fields use an inset ink outline.
+  The browser posts to Supabase using the queue's anonymous insert
   policy. A successful response turns the send button green without resizing it
   and triggers confetti. A thank-you message and clapping cat replace the
   recommendation note beside the button for three seconds. The dialog heading
