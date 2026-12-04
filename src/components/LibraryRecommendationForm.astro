@@ -216,7 +216,7 @@ const fixedChoice = category ? copy.choices[category] : undefined;
           </label>
         )}
         <div class="submission-actions">
-          <button type="submit" class="filter-button" data-state="ready">
+          <button type="submit" class="filter-button" data-state="ready" aria-keyshortcuts="Control+Enter">
             <span data-label="ready">{copy.submit}</span>
             <span data-label="sending">{copy.sending}</span>
             <span data-label="sent">{copy.sent}</span>
@@ -409,6 +409,23 @@ const fixedChoice = category ? copy.choices[category] : undefined;
     viewport?.removeEventListener("scroll", fitViewport);
     document.body.style.overflow = previousOverflow;
     trigger?.focus({ preventScroll: true });
+  });
+
+  dialog.addEventListener("keydown", (event) => {
+    if (
+      event.defaultPrevented ||
+      event.isComposing ||
+      event.key !== "Enter" ||
+      !event.ctrlKey ||
+      event.altKey ||
+      event.metaKey ||
+      event.shiftKey
+    ) return;
+
+    event.preventDefault();
+    if (!event.repeat && !fields.disabled && submit.dataset.state === "ready") {
+      form.requestSubmit(submit);
+    }
   });
 
   form.addEventListener("submit", async (event) => {
