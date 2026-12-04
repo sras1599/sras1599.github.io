@@ -69,8 +69,9 @@ to ownership, entry points, or the rules described here.
   article typography, followed by dynamically discovered category cards.
   A Markdown link targeting `#recommend-something` in the Library introduction
   becomes an inline button for `LibraryRecommendationForm.astro` when the
-  Supabase URL and publishable key are configured. Otherwise the phrase displays
-  as plain text. The Library landing page offers Books, Film and TV, Music,
+  Supabase URL and publishable key are configured or development simulation
+  is enabled. Otherwise the phrase displays as plain text. The Library landing
+  page offers Books, Film and TV, Music,
   and Other as radio badges. The Books, Film and TV, and Music pages add an
   inline-styled CTA after their introductions and open the shared dialog with
   only their own fields and a fixed category. Its close icon, backdrop, and Escape
@@ -582,6 +583,9 @@ to ownership, entry points, or the rules described here.
   from the GitHub Pages build. Set the website's Actions variables
   `PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the project URL
   and its `sb_publishable_` key. Use the same variables in `.env` for local use.
+  `SIMULATE_LIBRARY_RECOMMENDATIONS=true` enables local success simulation on
+  the Library landing page and category forms without posting to Supabase.
+  Production builds ignore this flag.
 - [.github/workflows/pr-dependencies.yml](.github/workflows/pr-dependencies.yml)
   runs `npm ci --strict-peer-deps` on Dependabot pull requests targeting `main`.
   The `npm dependency install` job skips other PRs, which satisfies the required

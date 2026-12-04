@@ -7,7 +7,7 @@ import LibraryRecommendationForm from "../../components/LibraryRecommendationFor
 import { collectionEntryUrl } from "../../collections/definition.mjs";
 import { libraryCollectionDefinition } from "../../collections/library/definition.mjs";
 import {
-  getLibraryRecommendationConnection,
+  getLibraryRecommendationSubmission,
   isLibraryRecommendationCategory,
 } from "../../collections/library/recommendations";
 
@@ -31,7 +31,7 @@ const otherCategories = categories
   .filter((entry) => entry.slug !== category.slug)
   .sort((a, b) => b.title.length - a.title.length);
 const recommendationCategory = isLibraryRecommendationCategory(category.slug) ? category.slug : undefined;
-const recommendationConnection = recommendationCategory ? getLibraryRecommendationConnection() : undefined;
+const recommendationSubmission = recommendationCategory ? getLibraryRecommendationSubmission() : undefined;
 const document = category.directoryCard
   ? await getEntry("directoryCards", category.directoryCard)
   : undefined;
@@ -84,8 +84,8 @@ const cards = await Promise.all(items.map(async (item) => {
             <Description />
           </div>
         )}
-        {recommendationCategory && recommendationConnection && (
-          <LibraryRecommendationForm category={recommendationCategory} {...recommendationConnection} />
+        {recommendationCategory && recommendationSubmission && (
+          <LibraryRecommendationForm category={recommendationCategory} {...recommendationSubmission} />
         )}
       </header>
       <LibraryContentGrid category={category.slug}>

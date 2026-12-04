@@ -1,17 +1,18 @@
 ---
 import clappingCatUrl from "../assets/library/cat-clapping.gif?url";
-import type { LibraryRecommendationCategory } from "../collections/library/recommendations";
+import type {
+  LibraryRecommendationCategory,
+  LibraryRecommendationSubmission,
+} from "../collections/library/recommendations";
 
 type Props =
-  | { preview: true; endpoint?: never; publishableKey?: never; category?: never }
-  | {
+  | { preview: true; simulate?: never; endpoint?: never; publishableKey?: never; category?: never }
+  | (LibraryRecommendationSubmission & {
       preview?: false;
-      endpoint: string;
-      publishableKey: string;
       category?: LibraryRecommendationCategory;
-    };
+    });
 
-const { preview = false, endpoint, publishableKey, category } = Astro.props;
+const { preview = false, simulate = false, endpoint, publishableKey, category } = Astro.props;
 
 const itemNamePrompt = "What's it called?";
 const copy = {
@@ -59,6 +60,7 @@ const fixedChoice = category ? copy.choices[category] : undefined;
 
 <div
   class="library-recommendation"
+  data-simulate={preview || simulate ? "" : undefined}
   data-endpoint={endpoint}
   data-publishable-key={publishableKey}
 >
@@ -273,6 +275,7 @@ const fixedChoice = category ? copy.choices[category] : undefined;
   const simulateFailure = fields.querySelector<HTMLInputElement>(
     "[data-simulate-failure]",
   );
+  const simulate = preview.hasAttribute("data-simulate");
   const endpoint = preview.dataset.endpoint;
   const submit = fields.querySelector<HTMLButtonElement>('[type="submit"]')!;
   const submitLabel = submit.textContent;
@@ -434,7 +437,11 @@ const fixedChoice = category ? copy.choices[category] : undefined;
     status.setAttribute("data-visually-hidden", "");
     status.textContent = "Sending recommendation…";
     let succeeded = false;
-    if (endpoint) {
+    if (simulate) {
+      const shouldFail = simulateFailure?.checked;
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 400));
+      succeeded = !shouldFail;
+    } else if (endpoint) {
       try {
         const response = await fetch(endpoint, {
           method: "POST",
@@ -463,10 +470,6 @@ const fixedChoice = category ? copy.choices[category] : undefined;
           error,
         );
       }
-    } else if (simulateFailure) {
-      const shouldFail = simulateFailure.checked;
-      await new Promise<void>((resolve) => window.setTimeout(resolve, 400));
-      succeeded = !shouldFail;
     }
 
     status.toggleAttribute("data-visually-hidden", succeeded);

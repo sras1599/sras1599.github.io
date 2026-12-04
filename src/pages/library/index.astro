@@ -5,7 +5,7 @@ import LibraryCategoryLayout from "../../components/LibraryCategoryLayout.astro"
 import LibraryRecommendationForm from "../../components/LibraryRecommendationForm.astro";
 import { libraryCollectionDefinition } from "../../collections/library/definition.mjs";
 import { collectionEntryUrl } from "../../collections/definition.mjs";
-import { getLibraryRecommendationConnection } from "../../collections/library/recommendations";
+import { getLibraryRecommendationSubmission } from "../../collections/library/recommendations";
 
 const index = await getEntry("collectionIndexes", "library");
 if (!index) {
@@ -14,7 +14,7 @@ if (!index) {
 
 const { Content } = await render(index);
 const categories = index.data.categories ?? [];
-const recommendationConnection = getLibraryRecommendationConnection();
+const recommendationSubmission = getLibraryRecommendationSubmission();
 ---
 
 <BaseLayout title={index.data.title} description={index.data.metaDescription}>
@@ -26,8 +26,8 @@ const recommendationConnection = getLibraryRecommendationConnection();
       <div class="article-body" data-library-introduction>
         <Content />
       </div>
-      {recommendationConnection && (
-        <LibraryRecommendationForm {...recommendationConnection} />
+      {recommendationSubmission && (
+        <LibraryRecommendationForm {...recommendationSubmission} />
       )}
       {categories.length > 0 && (
         <section class="library-categories" aria-label="Library categories">
