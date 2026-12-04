@@ -76,7 +76,10 @@ to ownership, entry points, or the rules described here.
   inline-styled CTA after their introductions and open the shared dialog with
   only their own fields and a fixed category. Its close icon, backdrop, and Escape
   dismiss it. The browser posts to Supabase using the queue's anonymous insert
-  policy. The green success button and confetti follow a successful response.
+  policy. A successful response turns the send button green without resizing it
+  and triggers confetti. A thank-you message and clapping cat replace the
+  recommendation note beside the button for three seconds. The dialog heading
+  stays the same, and reduced motion skips the cat animation and confetti.
   Descendant `_website.md` markers without `collection` declare categories using
   required title/slug and optional publish/preview/sitemap flags, validated by
   `src/collections/library/schema.mjs`. The Library root accepts publish/preview/sitemap

@@ -53,6 +53,7 @@ const copy = {
   reasonExample:
     "I believe there's a certain charm to anything recommended with enthusiasm. This is your place to show it",
   submit: "Send it!",
+  sending: "Sending…",
   sent: "Sent!",
 };
 const fixedChoice = category ? copy.choices[category] : undefined;
@@ -77,17 +78,7 @@ const fixedChoice = category ? copy.choices[category] : undefined;
   )}
   <dialog aria-labelledby="recommendation-heading">
     <header>
-      <div class="dialog-heading">
-        <h2 id="recommendation-heading" data-thanks={copy.thanks} tabindex="-1">{copy.heading}</h2>
-        <img
-          class="clapping-cat"
-          data-src={clappingCatUrl}
-          width="414"
-          height="480"
-          alt=""
-          hidden
-        />
-      </div>
+      <h2 id="recommendation-heading" tabindex="-1">{copy.heading}</h2>
       <button
         type="button"
         class="dialog-close"
@@ -225,21 +216,32 @@ const fixedChoice = category ? copy.choices[category] : undefined;
           </label>
         )}
         <div class="submission-actions">
-          <button
-            type="submit"
-            class="filter-button"
-            data-sent-label={copy.sent}
-          >
-            {copy.submit}
+          <button type="submit" class="filter-button" data-state="ready">
+            <span data-label="ready">{copy.submit}</span>
+            <span data-label="sending">{copy.sending}</span>
+            <span data-label="sent">{copy.sent}</span>
           </button>
-          <p class="submission-note">
-            <span aria-hidden="true">✨</span>
-            <span>
-              Recommendations I like will be added to the library with a{" "}
-              <em>recommended</em> label (or{" "}
-              <em>recommended by [your name]</em> if you leave one).
-            </span>
-          </p>
+          <div class="submission-feedback">
+            <p class="submission-note">
+              <span aria-hidden="true">✨</span>
+              <span>
+                Recommendations I like will be added to the library with a{" "}
+                <em>recommended</em> label (or{" "}
+                <em>recommended by [your name]</em> if you leave one).
+              </span>
+            </p>
+            <p class="submission-thanks" aria-hidden="true">
+              {copy.thanks}
+              <img
+                class="clapping-cat"
+                data-src={clappingCatUrl}
+                width="414"
+                height="480"
+                alt=""
+                hidden
+              />
+            </p>
+          </div>
         </div>
       </fieldset>
     </form>
@@ -256,7 +258,6 @@ const fixedChoice = category ? copy.choices[category] : undefined;
   )!;
   const dialog = preview.querySelector("dialog")!;
   const heading = dialog.querySelector<HTMLHeadingElement>("#recommendation-heading")!;
-  const originalHeading = heading.textContent;
   const sticker = dialog.querySelector<HTMLImageElement>(".clapping-cat")!;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const close = dialog.querySelector<HTMLButtonElement>(".dialog-close")!;
@@ -278,8 +279,6 @@ const fixedChoice = category ? copy.choices[category] : undefined;
   const simulate = preview.hasAttribute("data-simulate");
   const endpoint = preview.dataset.endpoint;
   const submit = fields.querySelector<HTMLButtonElement>('[type="submit"]')!;
-  const submitLabel = submit.textContent;
-  const sentLabel = submit.dataset.sentLabel!;
   const status = dialog.querySelector<HTMLElement>('[role="status"]')!;
   const requiredText = fields.querySelectorAll<HTMLInputElement>(
     "input[type=text][required]",
@@ -414,7 +413,7 @@ const fixedChoice = category ? copy.choices[category] : undefined;
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (submit.disabled || submit.hasAttribute("data-sent")) return;
+    if (submit.dataset.state !== "ready") return;
     clearSubmissionError();
 
     for (const input of requiredText) {
@@ -433,7 +432,7 @@ const fixedChoice = category ? copy.choices[category] : undefined;
     if (categories) categories.disabled = true;
     fields.disabled = true;
     submit.disabled = true;
-    submit.textContent = "Sending…";
+    submit.dataset.state = "sending";
     status.setAttribute("data-visually-hidden", "");
     status.textContent = "Sending recommendation…";
     let succeeded = false;
@@ -486,9 +485,7 @@ const fixedChoice = category ? copy.choices[category] : undefined;
     updateFields();
 
     if (succeeded) {
-      heading.textContent = heading.dataset.thanks!;
-      submit.textContent = sentLabel;
-      submit.setAttribute("data-sent", "");
+      submit.dataset.state = "sent";
       submit.setAttribute("aria-disabled", "true");
       if (dialog.open && document.activeElement !== close) submit.focus();
       submit.dispatchEvent(new Event("recommendation-sent", { bubbles: true }));
@@ -502,15 +499,13 @@ const fixedChoice = category ? copy.choices[category] : undefined;
 
       window.setTimeout(() => {
         stopSticker();
-        heading.textContent = originalHeading;
-        submit.textContent = submitLabel;
-        submit.removeAttribute("data-sent");
+        submit.dataset.state = "ready";
         submit.removeAttribute("aria-disabled");
       }, 3000);
       return;
     }
 
-    submit.textContent = submitLabel;
+    submit.dataset.state = "ready";
     if (dialog.open) status.focus();
   });
 
@@ -617,12 +612,6 @@ const fixedChoice = category ? copy.choices[category] : undefined;
   h2 {
     margin: 0;
     font-size: clamp(1.25rem, 5vw, 1.5rem);
-  }
-
-  .dialog-heading {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
   }
 
   .clapping-cat {
@@ -753,14 +742,26 @@ const fixedChoice = category ? copy.choices[category] : undefined;
   }
 
   [type="submit"] {
+    display: grid;
     background: var(--purple-soft);
+  }
+
+  [data-label] {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+
+  [data-state="ready"] [data-label="ready"],
+  [data-state="sending"] [data-label="sending"],
+  [data-state="sent"] [data-label="sent"] {
+    visibility: visible;
   }
 
   [type="submit"]:hover {
     background: var(--purple);
   }
 
-  [type="submit"][data-sent] {
+  [type="submit"][data-state="sent"] {
     background: var(--green);
     cursor: default;
   }
@@ -778,14 +779,39 @@ const fixedChoice = category ? copy.choices[category] : undefined;
     margin-top: var(--recommendation-field-gap, 1rem);
   }
 
+  .submission-feedback {
+    display: grid;
+    flex: 1 1 12rem;
+  }
+
+  .submission-feedback > p {
+    grid-area: 1 / 1;
+    margin: 0;
+  }
+
   .submission-note {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     column-gap: 0.25em;
-    flex: 1 1 12rem;
-    margin: 0;
     color: var(--muted);
     font-size: 0.875rem;
+  }
+
+  .submission-thanks {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    font-weight: 600;
+    visibility: hidden;
+  }
+
+  [data-state="sent"] + .submission-feedback .submission-note {
+    visibility: hidden;
+  }
+
+  [data-state="sent"] + .submission-feedback .submission-thanks {
+    visibility: visible;
   }
 
   .submission-note em {
