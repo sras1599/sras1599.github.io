@@ -2847,5 +2847,12 @@
     "solveOrder": [
       "yellow"
     ]
+  },
+  {
+    "date": "2026-12-06",
+    "mistakes": 4,
+    "solveOrder": [
+      "green"
+    ]
   }
 ]
