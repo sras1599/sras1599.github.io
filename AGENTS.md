@@ -563,6 +563,9 @@ to ownership, entry points, or the rules described here.
 - Fetched pages must expose `.article > .article-header` and
   `.article > .article-body`. This markup is a contract with page presentation;
   coordinate selector changes across both. Failed fetches provide a normal link.
+- Previews keep the site's YouTube players with validated embed URLs. Closing
+  a preview removes its live players and stops playback. Other frames are removed
+  from the fetched content.
 - Preview HTML is cached once per note URL, independently of fragments. Before
   IDs are removed, their values are retained in preview-only data attributes.
   Each opening scrolls only the panel to the linked heading or block, keeping the

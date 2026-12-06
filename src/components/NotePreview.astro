@@ -47,6 +47,7 @@ import { CollectionRegistry } from "../collections/registry.mjs";
   const closeButton = sheet.querySelector<HTMLButtonElement>("button")!;
   const openPageLink = sheet.querySelector<HTMLAnchorElement>(".note-preview-open-page")!;
   const routes: string[] = JSON.parse(panel.dataset.routes!);
+  const youtubeEmbed = /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}(?:\?start=\d+)?$/;
   const cache = new Map<string, HTMLElement[]>();
   let activeLink: HTMLAnchorElement | null = null;
   let openTimer: ReturnType<typeof setTimeout> | undefined;
@@ -105,6 +106,7 @@ import { CollectionRegistry } from "../collections/registry.mjs";
     clearTimeout(openTimer);
     clearTimeout(closeTimer);
     panel.hidden = true;
+    panel.querySelectorAll("iframe").forEach((frame) => frame.remove());
     const trigger = activeLink;
     activeLink = null;
     if (sheet.open) {
@@ -173,8 +175,13 @@ import { CollectionRegistry } from "../collections/registry.mjs";
 
         for (const section of content) {
           section
-            .querySelectorAll("script, iframe, object, embed")
+            .querySelectorAll("script, object, embed")
             .forEach((node) => node.remove());
+          for (const frame of section.querySelectorAll("iframe")) {
+            const src = frame.getAttribute("src") ?? "";
+            if (!frame.matches(".content-youtube") || frame.hasAttribute("srcdoc") ||
+              !youtubeEmbed.test(src)) frame.remove();
+          }
           for (const element of [section, ...section.querySelectorAll("*")]) {
             const id = element.getAttribute("id");
             if (id !== null) element.setAttribute("data-preview-anchor", id);
