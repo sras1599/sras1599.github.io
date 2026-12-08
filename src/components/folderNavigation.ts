@@ -14,6 +14,7 @@ export type NavigationEntry = {
 export type NavigationNode = {
   label: string;
   folderName?: string;
+  directorySlug?: string;
   href?: string;
   folder: boolean;
   sortBy?: SortBy;
@@ -34,28 +35,53 @@ export function buildFolderNavigation(
   navigation: Navigation,
   route: string,
 ): NavigationNode {
+  const explorerRoot = navigation.ancestors?.[0] ?? navigation.root;
   const root: NavigationNode = {
-    label: navigation.root.title,
+    label: explorerRoot.title,
+    directorySlug: explorerRoot.slug,
     folder: true,
     children: [],
   };
-  const sortRules = new Map<string, SortBy>();
+  const directories = new Map([[explorerRoot.slug, root]]);
+  const sortRules = new Map<string, Map<string, SortBy>>();
   const noteEntries = new Map<NavigationNode, NavigationEntry>();
 
   for (const entry of entries) {
     const descriptor = entry.data.navigation;
     if (!descriptor) continue;
-    const ownTree = descriptor.root.slug === navigation.root.slug;
-    const parentTree = descriptor.parent?.root.slug === navigation.root.slug;
-    if (!ownTree && !parentTree) continue;
-
-    const location = ownTree ? descriptor : descriptor.parent!;
-    const folders = location.folders;
-    for (const rule of location.sortRules) {
-      sortRules.set(rule.folders.join("/"), rule.sortBy);
+    const ownRoot = descriptor.ancestors?.[0] ?? descriptor.root;
+    const location = ownRoot.slug === explorerRoot.slug ? descriptor : descriptor.parent;
+    if (!location) continue;
+    const ancestors = location.ancestors ?? [];
+    if ((ancestors[0] ?? location.root).slug !== explorerRoot.slug) continue;
+    // The first parent format used an empty path for an overview link.
+    if (location !== descriptor && location.folders.length === 0) {
+      root.children.push({
+        label: entry.data.title,
+        href: collectionEntryUrl(route, entry.id),
+        folder: true,
+        children: [],
+      });
+      continue;
     }
+
     let folder = root;
-    for (const label of folders) {
+    for (const { slug, title } of [...ancestors, location.root].slice(1)) {
+      let directory = directories.get(slug);
+      if (!directory) {
+        directory = { label: title, directorySlug: slug, folder: true, children: [] };
+        directories.set(slug, directory);
+        folder.children.push(directory);
+      }
+      folder = directory;
+    }
+    const rules = sortRules.get(location.root.slug) ?? new Map<string, SortBy>();
+    for (const rule of location.sortRules) {
+      rules.set(rule.folders.join("/"), rule.sortBy);
+    }
+    sortRules.set(location.root.slug, rules);
+
+    for (const label of location.folders) {
       let child = folder.children.find((node) => node.folder && node.folderName === label);
       if (!child) {
         child = { label, folderName: label, folder: true, children: [] };
@@ -81,8 +107,8 @@ export function buildFolderNavigation(
     }
   }
 
-  const sort = (node: NavigationNode, folders: string[], inheritedSortBy: SortBy) => {
-    const sortBy = sortRules.get(folders.join("/")) ?? inheritedSortBy;
+  const sort = (node: NavigationNode, directorySlug: string, folders: string[], inheritedSortBy: SortBy) => {
+    const sortBy = sortRules.get(directorySlug)?.get(folders.join("/")) ?? inheritedSortBy;
     node.sortBy = sortBy;
     const direction = sortBy.startsWith("-") ? -1 : 1;
     node.children.sort((left, right) => {
@@ -90,7 +116,9 @@ export function buildFolderNavigation(
 
       const titleOrder = left.label.localeCompare(right.label, "en", { numeric: true });
       if (left.folder) {
-        return titleOrder || left.folderName!.localeCompare(right.folderName!, "en");
+        const leftKey = left.folderName ?? left.directorySlug ?? left.href ?? "";
+        const rightKey = right.folderName ?? right.directorySlug ?? right.href ?? "";
+        return titleOrder || leftKey.localeCompare(rightKey, "en");
       }
 
       const leftEntry = noteEntries.get(left)!;
@@ -103,10 +131,14 @@ export function buildFolderNavigation(
       return comparePublishDates(left.publishDate, right.publishDate, direction) || titleOrder || idOrder;
     });
     for (const child of node.children) {
-      if (child.folder) sort(child, [...folders, child.folderName!], sortBy);
+      if (child.directorySlug !== undefined) {
+        sort(child, child.directorySlug, [], "title");
+      } else if (child.folderName !== undefined) {
+        sort(child, directorySlug, [...folders, child.folderName], sortBy);
+      }
     }
   };
-  sort(root, [], "title");
+  sort(root, explorerRoot.slug, [], "title");
   return root;
 }
 

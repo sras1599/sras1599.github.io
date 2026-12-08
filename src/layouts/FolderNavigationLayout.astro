@@ -27,7 +27,7 @@ const { previous, next } = tree ? getFolderPageLinks(tree, currentUrl) : pageLin
 <main class="article-page">
   {tree && (
     <aside class="folder-sidebar">
-      <nav class="folder-explorer" aria-label={`${navigation!.root.title} navigation`}>
+      <nav class="folder-explorer" aria-label={`${tree.label} navigation`}>
         <ul><FolderNavigationNode node={tree} currentUrl={currentUrl} /></ul>
       </nav>
     </aside>

@@ -56,6 +56,10 @@ to ownership, entry points, or the rules described here.
   Marker-only `sortBy` accepts `title`, `-title`, `publishDate`, or `-publishDate`;
   shared navigation metadata carries ancestor folder sorting rules separately
   from note defaults and public note properties.
+  A marker with `directory: true` can set `parent` to another directory marker's
+  slug in the same collection. The child appears as a branch in the parent's
+  explorer and sitemap. The explorer shows its selected notes, and the branch
+  title links to its overview when that overview is selected.
 - Adding a collection also requires Astro registration and page templates; changing
   the registry alone does not create a rendered route.
 - Library publishes `/library` and selected category URLs beneath it. Its definition lives in
@@ -163,8 +167,14 @@ to ownership, entry points, or the rules described here.
   migration guidance. False/absent `directory` preserves ordinary marker behavior
   and does not disable inherited navigation. Within sidebar
   folders, markers without `collection` may override folder defaults. Changing
-  collections ends inherited navigation. Nested sidebar roots own their explorer;
-  their selected root overview is also linked in the parent tree.
+  collections ends inherited navigation. Physically nested sidebar roots own
+  their explorer, and their selected root overview links from the parent tree.
+  An explicit `parent` replaces the parent inferred from the vault path.
+  Explicit parents share one explorer with their children. On a child page,
+  the explorer starts at the top of that chain and opens the current branch.
+  The importer resolves parents after discovery and rejects missing targets and
+  loops, including loops through inferred parents. Vault paths still determine
+  note ownership, inherited defaults, sorting, and URLs.
   Folder `sortBy` settings inherit through markers and nested directory roots,
   with local overrides; changing collections resets sorting to `title`.
 - Metadata precedence is collection defaults → owning marker defaults → note

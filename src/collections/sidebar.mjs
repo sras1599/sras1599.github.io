@@ -20,6 +20,7 @@ export function withDirectoryProperties(schema) {
     directory: z.boolean().optional(),
     title: label.optional(),
     slug: slug.optional(),
+    parent: slug.optional(),
     tags: tagsSchema.optional(),
     sortBy: sortBySchema.optional(),
   }).superRefine((data, context) => {
@@ -33,8 +34,10 @@ export function withDirectoryProperties(schema) {
         context.addIssue({ code: "custom", path: ["metaDescription"], message: "belongs to a collection index, not a directory marker" });
       }
     } else {
-      if (data.slug !== undefined) {
-        context.addIssue({ code: "custom", path: ["slug"], message: "is only allowed when directory is true" });
+      for (const property of ["slug", "parent"]) {
+        if (data[property] !== undefined) {
+          context.addIssue({ code: "custom", path: [property], message: "is only allowed when directory is true" });
+        }
       }
       if (!supportsTagDefaults && data.tags !== undefined) {
         context.addIssue({ code: "custom", path: ["tags"], message: "is only allowed when directory is true for this collection" });
@@ -50,6 +53,8 @@ export const directoryCardSchema = sidebarSchema.extend({
 
 const locationSchema = z.strictObject({
   root: sidebarSchema,
+  // Explicit website parents, from the shared explorer root to the direct parent.
+  ancestors: z.array(sidebarSchema).default([]),
   folders: z.array(label),
   // Ancestor rules travel with descendants even when the ancestor has no public notes.
   sortRules: z.array(z.strictObject({
@@ -60,6 +65,6 @@ const locationSchema = z.strictObject({
 
 export const navigationSchema = locationSchema.extend({
   overview: z.boolean(),
-  // A nested root's overview is also a leaf link in its parent explorer.
+  // A physically nested root's overview is also a link in its parent explorer.
   parent: locationSchema.optional(),
 });

@@ -315,6 +315,7 @@ async function selectVaultEntries({ vaultPath, projectRoot, preview, registry })
     throw new Error(`Cannot read VAULT_PATH (${root}): ${error.message}`);
   }
 
+  resolveDirectoryPlacements(discovery.sidebars);
   const activeCollections = resolveActiveCollections(discovery.boundaries, preview);
   const notes = await readSelectedNotes(
     root,
@@ -372,7 +373,7 @@ async function discoverVault(
       ? registry.get(document.metadata.collection)
       : owner?.definition;
     if (markerDefinition?.supportsDirectories === false) {
-      for (const property of ["directory", "sortBy"]) {
+      for (const property of ["directory", "parent", "sortBy"]) {
         if (Object.hasOwn(document.metadata, property)) {
           throw new Error(`${markerPath}: collection ${markerDefinition.id} does not support ${property}`);
         }
@@ -453,6 +454,7 @@ async function discoverVault(
       });
     } else if (
       declaresDirectory || owner?.sidebar || Object.hasOwn(document.metadata, "sortBy") ||
+      Object.hasOwn(document.metadata, "parent") ||
       (owner?.registered && Object.hasOwn(document.metadata, "sitemap"))
     ) {
       if (!owner?.registered) {
@@ -499,25 +501,23 @@ async function discoverVault(
       const key = `${owner.collectionId}/${root.slug}`;
       const existing = result.sidebars.get(key);
       if (existing) {
-        throw new Error(`${markerPath}: duplicate directory ${key}; also declared by ${existing}`);
+        throw new Error(`${markerPath}: duplicate directory ${key}; also declared by ${existing.card.file}`);
       }
-      result.sidebars.set(key, markerPath);
-      const parent = owner.sidebar
+      const inheritedParent = owner.sidebar
         ? {
           root: owner.sidebar.root,
           folders: relativeFolders(owner.sidebar.dir, dir),
           sortRules: owner.sidebar.sortRules,
         }
         : undefined;
-      const sitemapFolders = parent
-        ? [...owner.sidebar.sitemapFolders, ...parent.folders.slice(0, -1).map(sitemapFolder)]
-        : [];
-      sitemapFolders.push({ key: `directory:${root.slug}`, label: root.title });
       owner = {
         ...owner,
         sidebar: {
-          root, dir, parent,
-          sitemapFolders,
+          root, dir, inheritedParent,
+          parentSlug: document.metadata.parent,
+          // Folder sorting makes shallow copies of the sidebar. Share placement
+          // so all copies receive the result after discovery.
+          placement: {},
           sortRules: [{ folders: [], sortBy: owner.sortBy ?? "title" }],
           card: {
             file: markerPath,
@@ -526,6 +526,7 @@ async function discoverVault(
           },
         },
       };
+      result.sidebars.set(key, owner.sidebar);
     }
   }
 
@@ -545,6 +546,47 @@ async function discoverVault(
   }
 
   return result;
+}
+
+/** Resolve website parents after the vault walk, independent of discovery order. */
+function resolveDirectoryPlacements(sidebars) {
+  const visiting = new Set();
+
+  function resolve(sidebar) {
+    const { root, parentSlug, inheritedParent, placement, card } = sidebar;
+    if (placement.sitemapFolders) return placement;
+    if (visiting.has(sidebar)) {
+      throw new Error(`${card.file}: directory parent loop involving ${root.slug}`);
+    }
+    visiting.add(sidebar);
+
+    const collection = card.metadata.collection;
+    const parentDirectorySlug = parentSlug ?? inheritedParent?.root.slug;
+    let folders = [];
+    placement.ancestors = [];
+    if (parentDirectorySlug !== undefined) {
+      const parentSidebar = sidebars.get(`${collection}/${parentDirectorySlug}`);
+      if (!parentSidebar) {
+        throw new Error(`${card.file}: parent ${parentDirectorySlug} must be the slug of a directory in collection ${collection}`);
+      }
+      const parentPlacement = resolve(parentSidebar);
+      folders = [
+        ...parentPlacement.sitemapFolders,
+        ...(parentSlug === undefined ? inheritedParent.folders.slice(0, -1).map(sitemapFolder) : []),
+      ];
+      if (parentSlug === undefined) {
+        placement.parent = { ...inheritedParent, ancestors: parentPlacement.ancestors };
+      } else {
+        placement.ancestors = [...parentPlacement.ancestors, parentSidebar.root];
+      }
+    }
+
+    placement.sitemapFolders = [...folders, { key: `directory:${root.slug}`, label: root.title }];
+    visiting.delete(sidebar);
+    return placement;
+  }
+
+  for (const sidebar of sidebars.values()) resolve(sidebar);
 }
 
 /**
@@ -617,6 +659,7 @@ function resolveCollectionBoundary(document, markerPath, definition) {
 function parseFolderDefaults(definition, metadata, file) {
   const folderMetadata = { ...metadata };
   delete folderMetadata.sortBy;
+  delete folderMetadata.parent;
   if (metadata.directory === true) delete folderMetadata.tags;
   return parseSchema(definition.folderDefaultsSchema, folderMetadata, file);
 }
@@ -784,7 +827,7 @@ function parseSelectedNote(text, file, owner, route, preview) {
 
   let navigation;
   if (owner.sidebar) {
-    const { root, dir, parent, sortRules } = owner.sidebar;
+    const { root, dir, placement: { ancestors, parent }, sortRules } = owner.sidebar;
     const folders = relativeFolders(dir, path.posix.dirname(file));
     const overview = path.posix.basename(file) === "_index.md";
     const basename = path.posix.basename(file, ".md");
@@ -812,6 +855,7 @@ function parseSelectedNote(text, file, owner, route, preview) {
     }
     navigation = {
       root,
+      ancestors,
       folders,
       sortRules,
       overview,
@@ -838,7 +882,7 @@ function parseSelectedNote(text, file, owner, route, preview) {
     previewOnly,
     includeInSitemap: validatedMetadata.sitemap !== false,
     sitemapDirectory: navigation && {
-      folders: [...owner.sidebar.sitemapFolders, ...navigation.folders.map(sitemapFolder)],
+      folders: [...owner.sidebar.placement.sitemapFolders, ...navigation.folders.map(sitemapFolder)],
       overview: navigation.overview,
     },
     directoryDocument,
