@@ -534,9 +534,10 @@ to ownership, entry points, or the rules described here.
   Individual Notes bodies use the additional `note-body` class for tighter
   paragraph and list margins in `global.css`, including in fetched note previews.
   [notes/index.astro](src/pages/notes/index.astro) renders the dated notes
-  feed from its authored collection index. Published sidebar root overviews appear
-  as directory cards, alphabetically before ordinary dated notes in the same list;
-  other sidebar descendants are excluded. `directory: true` enables directory
+  feed from its authored collection index. Published overviews of top-level
+  directories appear as cards, alphabetically before ordinary dated notes.
+  Both physically nested directories and directories with an explicit parent
+  are excluded from the feed. `directory: true` enables directory
   navigation; selected root overviews carry the `directoryCard` reference. Blog
   cards render the same content while retaining `displayInFeed`. Blog reading time and series links come
   from [readingTime.ts](src/utils/readingTime.ts) and [series.ts](src/data/series.ts);

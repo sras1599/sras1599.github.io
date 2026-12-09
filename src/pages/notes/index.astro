@@ -2,7 +2,7 @@
 /**
  * Render /notes from the authored notes index and imported note entries. Notes
  * outside sidebar folders are ordered newest first with stable ID tie-breaking.
- * Sidebar roots with published overviews appear as directory cards first in the
+ * Top-level directories with published overviews appear as cards first in the
  * same list, ordered alphabetically; other sidebar entries stay out of the feed.
  */
 import { getCollection, render } from "astro:content";
@@ -21,8 +21,8 @@ if (!index) {
 }
 
 const allNotes = await getCollection("notes");
-const directories = allNotes.filter((note) =>
-  note.data.directoryCard !== undefined,
+const directories = allNotes.filter(({ data: { directoryCard, navigation } }) =>
+  directoryCard !== undefined && !navigation?.parent && !navigation?.ancestors?.length,
 ).sort((left, right) =>
   left.data.navigation!.root.title.localeCompare(right.data.navigation!.root.title, "en", { numeric: true }),
 );
