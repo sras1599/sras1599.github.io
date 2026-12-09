@@ -1150,8 +1150,15 @@ button[data-recommendation-trigger] {
   transform: rotate(90deg);
 }
 
+.folder-entry-link {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
 .folder-leaf {
-  display: block;
   margin-left: calc(var(--folder-caret-width) + var(--folder-label-gap));
 }
 

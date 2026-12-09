@@ -1,5 +1,6 @@
 ---
 import { containsCurrentPage, type NavigationNode } from "./folderNavigation";
+import FolderNoteAge from "./FolderNoteAge.astro";
 interface Props {
   node: NavigationNode;
   currentUrl: string;
@@ -16,7 +17,10 @@ const active = node.href === currentUrl;
         <summary>
           <span class="folder-disclosure" style={{ color: caretColors[depth % caretColors.length] }} aria-hidden="true">▸</span>
           {node.href ? (
-            <a href={node.href} aria-current={active ? "page" : undefined} data-no-preview><span class="navigation-link-text">{node.label}</span></a>
+            <a class="folder-entry-link" href={node.href} aria-current={active ? "page" : undefined} data-no-preview>
+              <span class="navigation-link-text">{node.label}</span>
+              {node.publishDate && <FolderNoteAge date={node.publishDate} />}
+            </a>
           ) : <span class="navigation-link-text">{node.label}</span>}
         </summary>
         <ul>
@@ -24,7 +28,10 @@ const active = node.href === currentUrl;
         </ul>
       </details>
     ) : node.href ? (
-      <a class="folder-leaf" href={node.href} aria-current={active ? "page" : undefined} data-no-preview><span class="navigation-link-text">{node.label}</span></a>
+      <a class="folder-entry-link folder-leaf" href={node.href} aria-current={active ? "page" : undefined} data-no-preview>
+        <span class="navigation-link-text">{node.label}</span>
+        {node.publishDate && <FolderNoteAge date={node.publishDate} />}
+      </a>
     ) : <span>{node.label}</span>
   }
 </li>

@@ -467,6 +467,11 @@ to ownership, entry points, or the rules described here.
   selected public entries; [FolderNavigationNode.astro](src/components/FolderNavigationNode.astro)
   renders recursive disclosures with caret colors cycling blue, orange, green,
   and purple by nesting depth, overview links, and current-page state.
+  Dated notes and overviews show a muted age in Space Mono at the right edge of
+  their links. The visible unit letters are lowercase.
+  The age uses completed days, weeks, months, or years on the Kolkata calendar.
+  The browser updates it on page load and history restoration. Screen readers
+  receive the full age, and undated or future-dated entries show no age.
   `FolderNavigationLayout.astro` animates folder expansion and collapse while
   respecting reduced motion; `global.css` owns vertical child guides and row hover styling. Tree
   membership follows folder metadata independently of authored entry URL overrides.

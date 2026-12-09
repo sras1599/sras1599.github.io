@@ -60,6 +60,7 @@ export function buildFolderNavigation(
         label: entry.data.title,
         href: collectionEntryUrl(route, entry.id),
         folder: true,
+        publishDate: entry.data.publishDate,
         children: [],
       });
       continue;
@@ -94,6 +95,7 @@ export function buildFolderNavigation(
     if (descriptor.overview) {
       folder.href = href;
       folder.label = entry.data.title;
+      folder.publishDate = entry.data.publishDate;
     } else {
       const note = {
         label: entry.data.title,

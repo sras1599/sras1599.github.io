@@ -1,0 +1,57 @@
+---
+import { formatPublicationAge } from "../utils/publication";
+
+interface Props {
+  date: Date;
+}
+
+const { date } = Astro.props;
+const age = formatPublicationAge(date);
+---
+
+<time class="folder-note-age" datetime={date.toISOString().slice(0, 10)} hidden={!age}>
+  <span aria-hidden="true">{age?.text}</span>
+  <span class="publication-age-description">{age?.description}</span>
+</time>
+
+<script>
+  import { formatPublicationAge } from "../utils/publication";
+
+  function updateNoteAges() {
+    const now = new Date();
+    document.querySelectorAll<HTMLTimeElement>(".folder-note-age").forEach((time) => {
+      const age = formatPublicationAge(new Date(time.dateTime), now);
+      time.hidden = !age;
+      time.querySelector("span[aria-hidden]")!.textContent = age?.text ?? "";
+      time.querySelector(".publication-age-description")!.textContent = age?.description ?? "";
+    });
+  }
+
+  updateNoteAges();
+  window.addEventListener("pageshow", updateNoteAges);
+</script>
+
+<style>
+  .folder-note-age {
+    flex-shrink: 0;
+    margin-inline-start: auto;
+    color: var(--muted);
+    font-family: "Space Mono", monospace;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 400;
+  }
+
+  .folder-note-age > [aria-hidden] {
+    text-transform: lowercase;
+  }
+
+  .publication-age-description {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>
