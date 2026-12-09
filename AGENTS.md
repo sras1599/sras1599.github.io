@@ -293,6 +293,9 @@ to ownership, entry points, or the rules described here.
   highlights cannot cross blocks. The importer uses the same source-aware text
   handling to preserve delimiter intent through Markdown serialization.
   Caption presentation lives in `global.css` for entry bodies and authored indexes.
+  The renderer wraps content tables in a keyboard-focusable scroll area. Shared
+  table styles give cells padding, top alignment, and row dividers. Wide tables
+  scroll horizontally inside their content area.
   Vault syntax rewriting belongs to the importer; final Markdown-to-HTML rendering
   belongs to Astro.
 

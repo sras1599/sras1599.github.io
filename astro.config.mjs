@@ -38,6 +38,29 @@ const libraryRecommendationTrigger = {
   },
 };
 
+const scrollableTables = {
+  name: "scrollable-tables",
+  element: {
+    filter: ["table"],
+    visit(table, context) {
+      const parent = context.parent(table);
+      if (parent?.properties?.className?.includes("content-table-scroll")) return;
+
+      context.replaceNode(table, {
+        type: "element",
+        tagName: "div",
+        properties: {
+          className: ["content-table-scroll"],
+          tabIndex: 0,
+          role: "group",
+          ariaLabel: "Scrollable table",
+        },
+        children: [table],
+      });
+    },
+  },
+};
+
 const imageCaptions = {
   name: "image-captions",
   element: [{
@@ -184,7 +207,7 @@ export default defineConfig({
     processor: satteri({
       features: { rawHtml: true },
       mdastPlugins: [markdownHighlights],
-      hastPlugins: [removeFootnoteBacklinks, libraryRecommendationTrigger, imageCaptions],
+      hastPlugins: [removeFootnoteBacklinks, libraryRecommendationTrigger, imageCaptions, scrollableTables],
     }),
   },
 });
