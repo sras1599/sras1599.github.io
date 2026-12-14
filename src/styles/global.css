@@ -1150,6 +1150,10 @@ button[data-recommendation-trigger] {
   transform: rotate(90deg);
 }
 
+.folder-explorer details[open] > summary > .folder-note-age {
+  display: none;
+}
+
 .folder-entry-link {
   display: flex;
   flex: 1;

@@ -19,6 +19,7 @@ export type NavigationNode = {
   folder: boolean;
   sortBy?: SortBy;
   publishDate?: Date;
+  latestNoteDate?: Date;
   children: NavigationNode[];
 };
 
@@ -109,7 +110,7 @@ export function buildFolderNavigation(
     }
   }
 
-  const sort = (node: NavigationNode, directorySlug: string, folders: string[], inheritedSortBy: SortBy) => {
+  const prepareFolder = (node: NavigationNode, directorySlug: string, folders: string[], inheritedSortBy: SortBy) => {
     const sortBy = sortRules.get(directorySlug)?.get(folders.join("/")) ?? inheritedSortBy;
     node.sortBy = sortBy;
     const direction = sortBy.startsWith("-") ? -1 : 1;
@@ -134,13 +135,18 @@ export function buildFolderNavigation(
     });
     for (const child of node.children) {
       if (child.directorySlug !== undefined) {
-        sort(child, child.directorySlug, [], "title");
+        prepareFolder(child, child.directorySlug, [], "title");
       } else if (child.folderName !== undefined) {
-        sort(child, directorySlug, [...folders, child.folderName], sortBy);
+        prepareFolder(child, directorySlug, [...folders, child.folderName], sortBy);
+      }
+
+      const date = child.folder ? child.latestNoteDate : child.publishDate;
+      if (date && (!node.latestNoteDate || date > node.latestNoteDate)) {
+        node.latestNoteDate = date;
       }
     }
   };
-  sort(root, explorerRoot.slug, [], "title");
+  prepareFolder(root, explorerRoot.slug, [], "title");
   return root;
 }
 

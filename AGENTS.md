@@ -473,8 +473,11 @@ to ownership, entry points, or the rules described here.
   selected public entries; [FolderNavigationNode.astro](src/components/FolderNavigationNode.astro)
   renders recursive disclosures with caret colors cycling blue, orange, green,
   and purple by nesting depth, overview links, and current-page state.
-  Dated notes and overviews show a muted age in Space Mono at the right edge of
-  their links. The visible unit letters are lowercase.
+  Dated notes, root overviews, and standalone overview links show a muted age
+  in Space Mono at the right edge of their links. Each collapsed subdirectory
+  shows the age of its newest dated note at any depth. The tree builder excludes
+  overview dates and undated notes from this calculation. CSS hides the
+  subdirectory age while its disclosure is open. The visible unit letters are lowercase.
   The age uses completed days, weeks, months, or years on the Kolkata calendar.
   The browser updates it on page load and history restoration. Screen readers
   receive the full age, and undated or future-dated entries show no age.

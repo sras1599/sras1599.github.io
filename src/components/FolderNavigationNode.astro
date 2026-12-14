@@ -19,9 +19,10 @@ const active = node.href === currentUrl;
           {node.href ? (
             <a class="folder-entry-link" href={node.href} aria-current={active ? "page" : undefined} data-no-preview>
               <span class="navigation-link-text">{node.label}</span>
-              {node.publishDate && <FolderNoteAge date={node.publishDate} />}
+              {depth === 0 && node.publishDate && <FolderNoteAge date={node.publishDate} />}
             </a>
           ) : <span class="navigation-link-text">{node.label}</span>}
+          {depth > 0 && node.latestNoteDate && <FolderNoteAge date={node.latestNoteDate} />}
         </summary>
         <ul>
           {node.children.map((child) => <Astro.self node={child} currentUrl={currentUrl} depth={depth + 1} />)}
