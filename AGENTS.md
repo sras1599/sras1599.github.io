@@ -169,6 +169,12 @@ to ownership, entry points, or the rules described here.
   folders, markers without `collection` may override folder defaults. Changing
   collections ends inherited navigation. Physically nested sidebar roots own
   their explorer, and their selected root overview links from the parent tree.
+  Directory markers accept boolean `flatten` (default `false`). When enabled,
+  ordinary subfolders disappear from derived URLs, the explorer, and the sitemap.
+  The directory sorts all notes together. Source folders still control metadata
+  inheritance and link resolution. A selected subfolder `_index.md` requires
+  its own directory. Nested directories retain their own structure and appear
+  directly under the flattened directory unless an explicit parent overrides it.
   An explicit `parent` replaces the parent inferred from the vault path.
   Explicit parents share one explorer with their children. On a child page,
   the explorer starts at the top of that chain and opens the current branch.

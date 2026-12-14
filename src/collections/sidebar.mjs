@@ -18,6 +18,7 @@ export function withDirectoryProperties(schema) {
   const supportsTagDefaults = Object.hasOwn(schema.shape, "tags");
   return schema.extend({
     directory: z.boolean().optional(),
+    flatten: z.boolean().optional(),
     title: label.optional(),
     slug: slug.optional(),
     parent: slug.optional(),
@@ -34,7 +35,7 @@ export function withDirectoryProperties(schema) {
         context.addIssue({ code: "custom", path: ["metaDescription"], message: "belongs to a collection index, not a directory marker" });
       }
     } else {
-      for (const property of ["slug", "parent"]) {
+      for (const property of ["slug", "parent", "flatten"]) {
         if (data[property] !== undefined) {
           context.addIssue({ code: "custom", path: [property], message: "is only allowed when directory is true" });
         }

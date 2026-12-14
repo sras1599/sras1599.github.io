@@ -454,7 +454,7 @@ async function discoverVault(
       });
     } else if (
       declaresDirectory || owner?.sidebar || Object.hasOwn(document.metadata, "sortBy") ||
-      Object.hasOwn(document.metadata, "parent") ||
+      Object.hasOwn(document.metadata, "parent") || Object.hasOwn(document.metadata, "flatten") ||
       (owner?.registered && Object.hasOwn(document.metadata, "sitemap"))
     ) {
       if (!owner?.registered) {
@@ -479,7 +479,7 @@ async function discoverVault(
 
     if (owner?.registered && document.metadata.sortBy !== undefined) {
       owner = { ...owner, sortBy: document.metadata.sortBy };
-      if (owner.sidebar && !declaresDirectory) {
+      if (owner.sidebar && !owner.sidebar.flatten && !declaresDirectory) {
         owner.sidebar = {
           ...owner.sidebar,
           sortRules: [
@@ -506,7 +506,7 @@ async function discoverVault(
       const inheritedParent = owner.sidebar
         ? {
           root: owner.sidebar.root,
-          folders: relativeFolders(owner.sidebar.dir, dir),
+          folders: owner.sidebar.flatten ? [path.posix.basename(dir)] : relativeFolders(owner.sidebar.dir, dir),
           sortRules: owner.sidebar.sortRules,
         }
         : undefined;
@@ -514,6 +514,7 @@ async function discoverVault(
         ...owner,
         sidebar: {
           root, dir, inheritedParent,
+          flatten: document.metadata.flatten ?? false,
           parentSlug: document.metadata.parent,
           // Folder sorting makes shallow copies of the sidebar. Share placement
           // so all copies receive the result after discovery.
@@ -659,6 +660,7 @@ function resolveCollectionBoundary(document, markerPath, definition) {
 function parseFolderDefaults(definition, metadata, file) {
   const folderMetadata = { ...metadata };
   delete folderMetadata.sortBy;
+  delete folderMetadata.flatten;
   delete folderMetadata.parent;
   if (metadata.directory === true) delete folderMetadata.tags;
   return parseSchema(definition.folderDefaultsSchema, folderMetadata, file);
@@ -806,7 +808,7 @@ function parseSelectedNote(text, file, owner, route, preview) {
     );
   }
 
-  for (const property of ["directory", "directoryCard", "sidebar", "sidebarTitle", "sidebarSlug", "navigation", "sortBy"]) {
+  for (const property of ["directory", "flatten", "directoryCard", "sidebar", "sidebarTitle", "sidebarSlug", "navigation", "sortBy"]) {
     if (Object.hasOwn(rawMetadata, property)) {
       throw new Error(`${file}: ${property} is reserved for directory navigation; configure it in _website.md`);
     }
@@ -828,8 +830,12 @@ function parseSelectedNote(text, file, owner, route, preview) {
   let navigation;
   if (owner.sidebar) {
     const { root, dir, placement: { ancestors, parent }, sortRules } = owner.sidebar;
-    const folders = relativeFolders(dir, path.posix.dirname(file));
+    const sourceFolders = relativeFolders(dir, path.posix.dirname(file));
+    const folders = owner.sidebar.flatten ? [] : sourceFolders;
     const overview = path.posix.basename(file) === "_index.md";
+    if (overview && owner.sidebar.flatten && sourceFolders.length > 0) {
+      throw new Error(`${file}: a flattened folder cannot have an overview; rename the note or set directory: true in its _website.md`);
+    }
     const basename = path.posix.basename(file, ".md");
     if (overview && Object.hasOwn(rawMetadata, "slug")) {
       throw new Error(`${file}: folder overviews derive their URL from the folder; remove slug`);
