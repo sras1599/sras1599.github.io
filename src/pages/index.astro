@@ -13,8 +13,6 @@ import profileImage from "../assets/profile.webp";
 const projects = [
   {
     title: "Word-Dash",
-    wipNote:
-      "This is just an MVP and I know the UX is terrible. Help me fix it?",
     type: "Game",
     description:
       "A fast-paced word game that tests your speed and vocabulary at the same time.",
@@ -62,8 +60,12 @@ const projects = [
     <div class="project-grid">
       {projects.map((project, index) => (
         <article class={`project-card project-card-${project.accent}`}>
-          <div class="project-media" aria-hidden="true">
-            <span>{project.type}</span>
+          <div class="project-media">
+            <img
+              src="/images/word-dash-banner.png"
+              alt="Word Dash game banner. Race your friends to build your words."
+              loading="lazy"
+            />
           </div>
           <div class="project-body">
             <div class="project-meta">
