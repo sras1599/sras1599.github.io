@@ -204,7 +204,11 @@ to ownership, entry points, or the rules described here.
   folder, vault root, then unique filename. Existing unavailable note links become
   labels; missing or ambiguous references fail. Local raster images and
   `.m4a`, `.mp4`, and `.webm` embeds are copied under content-hashed names.
-  Audio and video use native controls. `![](https://youtu.be/VIDEO_ID)` and copied
+  Audio and video use native controls. Local PDF links and embeds in Markdown
+  and wiki syntax publish the full file through the same asset pipeline.
+  Download links preserve the original filename and use the supplied label
+  or the filename when no label is supplied. The development watcher tracks PDFs.
+  `![](https://youtu.be/VIDEO_ID)` and copied
   YouTube iframes produce a website-generated YouTube player. Ordinary links remain
   links, and other authored iframe sources are unsupported.
   [media-layout.mjs](scripts/media-layout.mjs) parses Adjustable Media's paired
@@ -218,7 +222,7 @@ to ownership, entry points, or the rules described here.
   height is in pixels, using the same 80–900px bounds as row height.
   Layout captions use the same typography and spacing as standalone image
   captions, are centered by default, and honor explicit alignment and scale.
-  Malformed media layouts fail preparation. Text wrapping, PDFs, diagrams, and
+  Malformed media layouts fail preparation. Text wrapping, inline PDF viewers, diagrams, and
   other web players are unsupported.
   [block-anchors.mjs](scripts/block-anchors.mjs) indexes declarations and inserts
   native HTML anchors into selected entries and rendered Blog/Notes indexes before

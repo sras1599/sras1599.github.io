@@ -139,7 +139,7 @@ async function runDevelopment(importOptions, args) {
     // promise chain rejected and prevent later imports from running.
     watcher.on("all", (_event, file) => {
       if (stopRequested) return;
-      if (!/\.(md|png|jpe?g|gif|webp|avif|bmp|m4a|mp4|webm)$/i.test(file)) return;
+      if (!/\.(md|png|jpe?g|gif|webp|avif|bmp|m4a|mp4|webm|pdf)$/i.test(file)) return;
 
       clearTimeout(refreshTimer);
       refreshTimer = setTimeout(() => {

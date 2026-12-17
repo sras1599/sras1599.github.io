@@ -1224,6 +1224,9 @@ async function transformNode(node, file, definitions, vault, assets, source) {
   }
 
   if (node.type === "image") {
+    if (isLocalPdf(node.url)) {
+      return preparePdfEmbed(node.url, node.alt, file, vault, assets);
+    }
     const video = await prepareVideo(node.url, node.alt, file, vault, assets);
     if (video) return [{ type: "html", value: playerMarkup(video) }];
     const image = await prepareImage(node.url, node.alt, file, vault, assets);
@@ -1245,7 +1248,7 @@ async function transformNode(node, file, definitions, vault, assets, source) {
   }
 
   if (node.type === "link") {
-    return transformNoteLink(node.url, node.children, file, vault);
+    return transformLink(node.url, node.children, file, vault, assets);
   }
 
   return [node];
@@ -1365,6 +1368,9 @@ async function transformWikiMatch(match, file, vault, assets) {
   const alias = aliases.join("|");
 
   if (embedMarker) {
+    if (isLocalPdf(target)) {
+      return preparePdfEmbed(target, alias, file, vault, assets);
+    }
     const fileTarget = target.split("#")[0];
     const video = await prepareVideo(target, alias, file, vault, assets);
     if (video) return [{ type: "html", value: playerMarkup(video) }];
@@ -1379,7 +1385,7 @@ async function transformWikiMatch(match, file, vault, assets) {
       }];
     }
     if (!rasterImagePattern.test(fileTarget)) {
-      throw new Error(`${file}: unsupported wiki embed ${target}; use an image, MP4, WebM, M4A, YouTube video, or a note link`);
+      throw new Error(`${file}: unsupported wiki embed ${target}; use an image, PDF, MP4, WebM, M4A, YouTube video, or a note link`);
     }
 
     const dimensionOptions = aliases.filter((option) =>
@@ -1403,14 +1409,40 @@ async function transformWikiMatch(match, file, vault, assets) {
     return [image];
   }
 
-  const label = alias || path.posix.basename(target).replace(/\.md(?=#|$)/, "");
-  return transformNoteLink(
+  const labelTarget = isLocalPdf(target) ? target.split("#")[0] : target;
+  const label = alias || path.posix.basename(labelTarget).replace(/\.md(?=#|$)/, "");
+  return transformLink(
     target,
     [{ type: "text", value: label }],
     file,
     vault,
+    assets,
     { wiki: true },
   );
+}
+
+function isLocalPdf(url) {
+  return !/^[a-z][a-z0-9+.-]*:|^\/\//i.test(url) && /\.pdf$/i.test(url.split("#")[0]);
+}
+
+async function preparePdfEmbed(url, label, from, vault, assets) {
+  const file = resolveReference(url.split("#")[0], from, vault, { image: true });
+  const children = label ? [{ type: "text", value: label }] : [];
+  return pdfDownload(file, children, vault, assets);
+}
+
+async function pdfDownload(file, children, vault, assets) {
+  const href = await collectLocalAsset(file, vault, assets);
+  const filename = path.posix.basename(file);
+  const label = children.length ? children : [{ type: "text", value: filename }];
+
+  // Markdown links cannot carry the download attribute. Keep the label as
+  // Markdown so that formatting inside the link survives serialization.
+  return [
+    { type: "html", value: `<a href="${href}" download="${escapeHtml(filename)}">` },
+    ...label,
+    { type: "html", value: "</a>" },
+  ];
 }
 
 async function prepareVideo(target, label, file, vault, assets) {
@@ -1659,14 +1691,14 @@ function escapeHtml(value) {
 /**
  * Return a link node array for a public destination, or just the label's children
  * when the referenced vault note exists but was not selected for this import.
- * Scheme-based and protocol-relative URLs pass through. Vault destinations must
- * resolve to Markdown notes; other attachments cannot be linked through this path.
+ * Scheme-based and protocol-relative URLs pass through. Local PDFs become
+ * downloads. Other vault destinations must resolve to Markdown notes.
  * wiki converts heading text such as "Getting Started" into "getting-started";
  * ordinary Markdown fragments are treated as authored anchors and kept unchanged.
  * Block fragments match published IDs directly, without heading slugification.
  * Documents without addressable blocks retain their label-only fallback.
  */
-function transformNoteLink(url, children, from, vault, { wiki = false } = {}) {
+async function transformLink(url, children, from, vault, assets, { wiki = false } = {}) {
   const { files, publicTargetsByFile } = vault;
 
   if (/^[a-z][a-z0-9+.-]*:|^\/\//i.test(url)) {
@@ -1701,9 +1733,12 @@ function transformNoteLink(url, children, from, vault, { wiki = false } = {}) {
   }
 
   const file = resolveReference(target, from, vault);
+  if (/\.pdf$/i.test(file)) {
+    return pdfDownload(file, children, vault, assets);
+  }
   if (!file.endsWith(".md")) {
     throw new Error(
-      `${from}: attachment links are unsupported; embed a raster image instead`,
+      `${from}: unsupported attachment link ${target}. Only PDF attachments support downloads.`,
     );
   }
 
