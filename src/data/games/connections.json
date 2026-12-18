@@ -2960,5 +2960,12 @@
       "green",
       "blue"
     ]
+  },
+  {
+    "date": "2026-12-18",
+    "mistakes": 4,
+    "solveOrder": [
+      "yellow"
+    ]
   }
 ]
