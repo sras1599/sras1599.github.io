@@ -13,9 +13,9 @@
   "dependencies": {
     "@astrojs/check": "^0.9.12",
     "@date-fns/tz": "^1.5.0",
-    "astro": "^7.4.12",
+    "astro": "^7.5.1",
     "canvas-confetti": "^1.9.4",
-    "chokidar": "^6.0.0",
+    "chokidar": "^6.0.1",
     "date-fns": "^4.4.0",
     "dotenv": "^18.0.10",
     "embla-carousel": "^8.6.0",
@@ -30,6 +30,6 @@
   },
   "devDependencies": {
     "@types/canvas-confetti": "^1.9.0",
-    "@types/node": "^26.6.11"
+    "@types/node": "^26.6.12"
   }
 }
