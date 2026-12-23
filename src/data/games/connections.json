@@ -3002,5 +3002,13 @@
       "purple",
       "yellow"
     ]
+  },
+  {
+    "date": "2026-12-23",
+    "mistakes": 4,
+    "solveOrder": [
+      "green",
+      "yellow"
+    ]
   }
 ]
