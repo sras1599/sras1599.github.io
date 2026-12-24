@@ -3010,5 +3010,15 @@
       "green",
       "yellow"
     ]
+  },
+  {
+    "date": "2026-12-24",
+    "mistakes": 0,
+    "solveOrder": [
+      "yellow",
+      "green",
+      "purple",
+      "blue"
+    ]
   }
 ]
