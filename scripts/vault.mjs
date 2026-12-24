@@ -252,7 +252,7 @@ function collectSiteRoutes(notes, activeCollections, handwritten, registry) {
     collectionEntryUrl(note.route, note.identity.slug),
     {
       collection: note.identity.collectionId,
-      title: note.metadata.title,
+      title: note.sitemapTitle ?? note.metadata.title,
       directory: note.sitemapDirectory,
       previewOnly: note.previewOnly,
       includeInSitemap: note.includeInSitemap,
@@ -373,7 +373,7 @@ async function discoverVault(
       ? registry.get(document.metadata.collection)
       : owner?.definition;
     if (markerDefinition?.supportsDirectories === false) {
-      for (const property of ["directory", "parent", "sortBy"]) {
+      for (const property of ["directory", "flatten", "parent", "sortBy"]) {
         if (Object.hasOwn(document.metadata, property)) {
           throw new Error(`${markerPath}: collection ${markerDefinition.id} does not support ${property}`);
         }
@@ -409,6 +409,7 @@ async function discoverVault(
         ? resolveCollectionBoundary(document, markerPath, definition)
         : { markerPath, collectionId, registered: false };
       if (owner.registered) {
+        owner.flattenFrom = sameCollection ? inheritedOwner.flattenFrom : undefined;
         owner.sidebar = inheritedSidebar;
         owner.sortBy = inheritedSortBy;
         if (collectionId === "library") {
@@ -477,14 +478,26 @@ async function discoverVault(
       };
     }
 
+    if (owner?.sidebar && document.metadata.flatten === true && !declaresDirectory) {
+      // Keep the first visible folder that owns the flattened subtree.
+      owner = { ...owner, flattenFrom: owner.flattenFrom ?? dir };
+    }
+
+    if (
+      owner?.sidebar && !declaresDirectory && !Object.hasOwn(document.metadata, "collection") &&
+      document.metadata.title !== undefined && (owner.flattenFrom === undefined || owner.flattenFrom === dir)
+    ) {
+      owner.sidebar.folderTitles.set(navigationFolders(owner, dir).join("/"), document.metadata.title);
+    }
+
     if (owner?.registered && document.metadata.sortBy !== undefined) {
       owner = { ...owner, sortBy: document.metadata.sortBy };
-      if (owner.sidebar && !owner.sidebar.flatten && !declaresDirectory) {
+      if (owner.sidebar && !declaresDirectory && (owner.flattenFrom === undefined || owner.flattenFrom === dir)) {
         owner.sidebar = {
           ...owner.sidebar,
           sortRules: [
             ...owner.sidebar.sortRules,
-            { folders: relativeFolders(owner.sidebar.dir, dir), sortBy: owner.sortBy },
+            { folders: navigationFolders(owner, dir), sortBy: owner.sortBy },
           ],
         };
       }
@@ -503,22 +516,26 @@ async function discoverVault(
       if (existing) {
         throw new Error(`${markerPath}: duplicate directory ${key}; also declared by ${existing.card.file}`);
       }
-      const inheritedParent = owner.sidebar
-        ? {
+      let inheritedParent;
+      if (owner.sidebar) {
+        const folders = [...navigationFolders(owner, path.posix.dirname(dir)), path.posix.basename(dir)];
+        inheritedParent = {
           root: owner.sidebar.root,
-          folders: owner.sidebar.flatten ? [path.posix.basename(dir)] : relativeFolders(owner.sidebar.dir, dir),
+          folders,
+          folderTitles: navigationFolderTitles(owner.sidebar, folders),
           sortRules: owner.sidebar.sortRules,
-        }
-        : undefined;
+        };
+      }
       owner = {
         ...owner,
+        flattenFrom: document.metadata.flatten === true ? dir : undefined,
         sidebar: {
           root, dir, inheritedParent,
-          flatten: document.metadata.flatten ?? false,
           parentSlug: document.metadata.parent,
           // Folder sorting makes shallow copies of the sidebar. Share placement
           // so all copies receive the result after discovery.
           placement: {},
+          folderTitles: new Map(),
           sortRules: [{ folders: [], sortBy: owner.sortBy ?? "title" }],
           card: {
             file: markerPath,
@@ -573,7 +590,9 @@ function resolveDirectoryPlacements(sidebars) {
       const parentPlacement = resolve(parentSidebar);
       folders = [
         ...parentPlacement.sitemapFolders,
-        ...(parentSlug === undefined ? inheritedParent.folders.slice(0, -1).map(sitemapFolder) : []),
+        ...(parentSlug === undefined
+          ? inheritedParent.folders.slice(0, -1).map((name, index) => sitemapFolder(name, inheritedParent.folderTitles?.[index]))
+          : []),
       ];
       if (parentSlug === undefined) {
         placement.parent = { ...inheritedParent, ancestors: parentPlacement.ancestors };
@@ -829,11 +848,12 @@ function parseSelectedNote(text, file, owner, route, preview) {
 
   let navigation;
   if (owner.sidebar) {
-    const { root, dir, placement: { ancestors, parent }, sortRules } = owner.sidebar;
-    const sourceFolders = relativeFolders(dir, path.posix.dirname(file));
-    const folders = owner.sidebar.flatten ? [] : sourceFolders;
+    const { root, placement: { ancestors, parent }, sortRules } = owner.sidebar;
+    const directory = path.posix.dirname(file);
+    const folders = navigationFolders(owner, directory);
+    const folderTitles = navigationFolderTitles(owner.sidebar, folders);
     const overview = path.posix.basename(file) === "_index.md";
-    if (overview && owner.sidebar.flatten && sourceFolders.length > 0) {
+    if (overview && owner.flattenFrom !== undefined && path.posix.relative(owner.flattenFrom, directory)) {
       throw new Error(`${file}: a flattened folder cannot have an overview; rename the note or set directory: true in its _website.md`);
     }
     const basename = path.posix.basename(file, ".md");
@@ -841,7 +861,7 @@ function parseSelectedNote(text, file, owner, route, preview) {
       throw new Error(`${file}: folder overviews derive their URL from the folder; remove slug`);
     }
     if (effectiveMetadata.title === undefined) {
-      effectiveMetadata.title = overview ? (folders.at(-1) ?? root.title) : basename;
+      effectiveMetadata.title = overview ? (folderTitles?.at(-1) ?? folders.at(-1) ?? root.title) : basename;
     }
 
     if (effectiveMetadata.slug === undefined) {
@@ -863,6 +883,7 @@ function parseSelectedNote(text, file, owner, route, preview) {
       root,
       ancestors,
       folders,
+      folderTitles,
       sortRules,
       overview,
       ...(overview && folders.length === 0 && parent ? { parent } : {}),
@@ -887,8 +908,12 @@ function parseSelectedNote(text, file, owner, route, preview) {
     body: document.body,
     previewOnly,
     includeInSitemap: validatedMetadata.sitemap !== false,
+    sitemapTitle: navigation?.overview ? navigation.folderTitles?.at(-1) : undefined,
     sitemapDirectory: navigation && {
-      folders: [...owner.sidebar.placement.sitemapFolders, ...navigation.folders.map(sitemapFolder)],
+      folders: [
+        ...owner.sidebar.placement.sitemapFolders,
+        ...navigation.folders.map((name, index) => sitemapFolder(name, navigation.folderTitles?.[index])),
+      ],
       overview: navigation.overview,
     },
     directoryDocument,
@@ -905,13 +930,18 @@ function parseSelectedNote(text, file, owner, route, preview) {
   };
 }
 
-function relativeFolders(root, directory) {
-  const relative = path.posix.relative(root, directory);
+function navigationFolders(owner, directory) {
+  const relative = path.posix.relative(owner.sidebar.dir, owner.flattenFrom ?? directory);
   return relative ? relative.split("/") : [];
 }
 
-function sitemapFolder(label) {
-  return { key: `folder:${label}`, label };
+function navigationFolderTitles(sidebar, folders) {
+  const titles = folders.map((_, index) => sidebar.folderTitles.get(folders.slice(0, index + 1).join("/")) ?? null);
+  return titles.some((title) => title !== null) ? titles : undefined;
+}
+
+function sitemapFolder(name, title) {
+  return { key: `folder:${name}`, label: title ?? name };
 }
 
 function folderSlug(label, file) {

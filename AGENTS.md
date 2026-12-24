@@ -169,12 +169,19 @@ to ownership, entry points, or the rules described here.
   folders, markers without `collection` may override folder defaults. Changing
   collections ends inherited navigation. Physically nested sidebar roots own
   their explorer, and their selected root overview links from the parent tree.
-  Directory markers accept boolean `flatten` (default `false`). When enabled,
-  ordinary subfolders disappear from derived URLs, the explorer, and the sitemap.
-  The directory sorts all notes together. Source folders still control metadata
-  inheritance and link resolution. A selected subfolder `_index.md` requires
-  its own directory. Nested directories retain their own structure and appear
-  directly under the flattened directory unless an explicit parent overrides it.
+  An ordinary folder's marker can set `title` for its explorer and sitemap label
+  without an overview. The folder name still determines URLs. A published
+  `_index.md` can have its own page title and links from the marker's label.
+  Blog, Notes, and People markers accept boolean `flatten` (default `false`).
+  Outside directory trees, entries continue to use their authored slugs.
+  Inside a directory tree, with `flatten: true`, the marked folder remains
+  visible and ordinary folders beneath it disappear from derived URLs, the
+  explorer, and the sitemap. The marked folder sorts the combined notes and can
+  have its own `_index.md`; a selected overview in a collapsed folder requires
+  its own directory. Source folders still control metadata inheritance and link
+  resolution. A descendant's `flatten: false` keeps inherited flattening in effect.
+  Nested directories retain their own structure and appear directly under the
+  folder that enabled flattening unless an explicit parent overrides placement.
   An explicit `parent` replaces the parent inferred from the vault path.
   Explicit parents share one explorer with their children. On a child page,
   the explorer starts at the top of that chain and opens the current branch.

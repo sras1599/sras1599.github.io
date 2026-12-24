@@ -83,10 +83,11 @@ export function buildFolderNavigation(
     }
     sortRules.set(location.root.slug, rules);
 
-    for (const label of location.folders) {
-      let child = folder.children.find((node) => node.folder && node.folderName === label);
+    for (const [index, folderName] of location.folders.entries()) {
+      let child = folder.children.find((node) => node.folder && node.folderName === folderName);
       if (!child) {
-        child = { label, folderName: label, folder: true, children: [] };
+        const label = location.folderTitles?.[index] ?? folderName;
+        child = { label, folderName, folder: true, children: [] };
         folder.children.push(child);
       }
       folder = child;
@@ -95,7 +96,7 @@ export function buildFolderNavigation(
     const href = collectionEntryUrl(route, entry.id);
     if (descriptor.overview) {
       folder.href = href;
-      folder.label = entry.data.title;
+      folder.label = location.folderTitles?.at(-1) ?? entry.data.title;
       folder.publishDate = entry.data.publishDate;
     } else {
       const note = {

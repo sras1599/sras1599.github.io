@@ -35,7 +35,7 @@ export function withDirectoryProperties(schema) {
         context.addIssue({ code: "custom", path: ["metaDescription"], message: "belongs to a collection index, not a directory marker" });
       }
     } else {
-      for (const property of ["slug", "parent", "flatten"]) {
+      for (const property of ["slug", "parent"]) {
         if (data[property] !== undefined) {
           context.addIssue({ code: "custom", path: [property], message: "is only allowed when directory is true" });
         }
@@ -57,6 +57,8 @@ const locationSchema = z.strictObject({
   // Explicit website parents, from the shared explorer root to the direct parent.
   ancestors: z.array(sidebarSchema).default([]),
   folders: z.array(label),
+  // Titles follow the folder path by index. Null uses the physical folder name.
+  folderTitles: z.array(label.nullable()).optional(),
   // Ancestor rules travel with descendants even when the ancestor has no public notes.
   sortRules: z.array(z.strictObject({
     folders: z.array(label),
