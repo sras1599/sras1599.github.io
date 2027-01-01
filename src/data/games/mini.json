@@ -1350,5 +1350,9 @@
   {
     "date": "2026-12-31",
     "durationSeconds": 56
+  },
+  {
+    "date": "2027-01-01",
+    "durationSeconds": 18
   }
 ]
