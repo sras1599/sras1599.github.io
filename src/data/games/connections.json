@@ -3092,5 +3092,15 @@
       "blue",
       "purple"
     ]
+  },
+  {
+    "date": "2027-01-02",
+    "mistakes": 1,
+    "solveOrder": [
+      "green",
+      "blue",
+      "purple",
+      "yellow"
+    ]
   }
 ]
